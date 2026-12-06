@@ -6,6 +6,7 @@
  *   fluentTotalMs     ... and finishes within this many ms
  *   bossShare         chance a stop includes a boss (school) question, rising to 0.85 as facts get fluent
  *   bossPerStop       most boss questions in one stop
+ *   bossEvery         a boss question can come every Nth stop (3 = one stop in three)
  */
 (function () {
   var PACE = 2; // ← the dial (2026-11-22: Mudaber asked for more challenge)
@@ -16,6 +17,9 @@
   };
   var cfg = BY_PACE[PACE] || BY_PACE[2];
   cfg.pace = PACE;
+  cfg.bossEvery = 3;
+  // Until the social studies test (Tue 8 Dec 2026, 3:30 pm): every other stop, so the seven lands come up often enough.
+  if (Date.now() < new Date(2026, 11, 8, 15, 30).getTime()) cfg.bossEvery = 2;
   cfg.hootMic = false;          // old hold-to-talk button (replaced by Talk to Hoot below)
   cfg.hootVoice = true;         // 🦉 Ask Hoot: live voice conversation (ElevenLabs agent), on Home and every stop
   cfg.hootVoiceMinPerDay = 10;  // cost guard: total minutes of Hoot calls per day (each call also ends at 2 min)

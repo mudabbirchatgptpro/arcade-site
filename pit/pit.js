@@ -87,8 +87,8 @@
   if (OWED) FLOW.easy = Math.max(FLOW.easy, 1);                                     // just quit a stop: no boss now
   if (!FLOW.longBreakGiven && nowT - FLOW.start > 25 * 60000) { FLOW.easy = Math.max(FLOW.easy, 2); FLOW.longBreakGiven = true; }
   var flowEasy = FLOW.easy > 0; if (flowEasy) { BOSS_MAX = 0; FLOW.easy--; }
-  // At most one boss in three stops, so a stop is usually 5 quick facts (about 15 s).
-  FLOW.since = (FLOW.since == null ? 2 : FLOW.since); var bossTurn = schoolFirst || FLOW.since >= 2;
+  // At most one boss in three stops (learning.js bossEvery), so a stop is usually 5 quick facts (about 15 s).
+  FLOW.since = (FLOW.since == null ? 2 : FLOW.since); var bossTurn = schoolFirst || FLOW.since >= (LC.bossEvery || 3) - 1;
   function saveFlow() { try { localStorage.setItem('pa_flow', JSON.stringify(FLOW)); } catch (e) {} }
   saveFlow();
   try { if (isBreak && localStorage.getItem('pa_boss_free') === '1') { localStorage.removeItem('pa_boss_free'); BOSS_MAX = 0; } } catch (e) {} // won the last boss
@@ -141,7 +141,10 @@
     spell: 'Break the word into chunks (syllables), say each chunk, and find the ONE tricky part.',
     'dec-mul': 'Multiply as if there were no points. Then count ALL the digits after the points in both numbers and put that many back in the answer.',
     'long-div': 'Divide, multiply, subtract, bring down, repeat. Round the divisor first to guess each digit.',
-    'dec-div': 'Make the number you divide BY whole by moving its point. Move the other point the same number of places. Then divide.',
+    'dec-div': 'Dividing a decimal by a whole number: divide as if there were no point, then put the point straight up into the answer. Nothing to share yet? Write 0. Something left at the end? Add a 0 and keep going.',
+    'pow10-div': 'Dividing by 10, 100 or 1,000: count the zeros and move the point that many places LEFT.',
+    'est-div': 'Swap in easy numbers that are close (91.44 ÷ 36 is about 80 ÷ 40 = 2). The estimate tells you where the point goes.',
+    lands: 'Find the clue word (a material, plant or animal), then ask: where does it grow or live?',
     'zeros-div': 'Cross off the same number of zeros from both numbers first. The answer does not change.',
     'rem-word': 'After dividing, decide what the leftover means: does it need one more (round up), get dropped, or IS it the answer?',
   };

@@ -1,6 +1,7 @@
 /* School items for charge stops (redesign 2026-11-22).
  * Priority (Gretchen first): 1 facts fluency (facts.js) 2 what class is on: decimal x decimal (4-5, his 56%),
- * long division by 2-digit divisors (Topic 5), dividing decimals (Topic 6), remainder word problems
+ * long division by 2-digit divisors (Topic 5), dividing decimals (Topic 6, lessons 6-1 to 6-4), remainder word problems;
+ * social studies Unit 1 Lesson 3, the seven lands (added 2026-12-06 for the test on 2026-12-08)
  * 3 spelling by chunks and rules 4 sentence structure (simple / compound / complex / compound-complex, hidden "you").
  * Always pitched hard (levels 3-5, start at 4); a miss shows the full breakdown, he types the answer
  * (spelling: twice) and the skill steps down one level. Two right in a row steps it up.
@@ -71,42 +72,57 @@
         finalPrompt: 'Read your digits from the top' + (r ? ', then the last thing left is the remainder' : '') + '. So ' + fmtInt(D) + ' ÷ ' + d + ' = ?',
       };
     },
-    'dec-div': function (lvl) { // Topic 6: divide decimals
-      var q, dv, D, g = 0;
-      if (lvl <= 3) {
-        do { q = dec(R(21, 99), 1); if (q.i % 10 === 0) q.i += 1; dv = R(12, 48); D = dec(q.i * dv, 1); } while (D.i % 10 === 0 && ++g < 50);
-        var qs3 = dstr(D) + ' ÷ ' + dv;
-        return { q: qs3, ans: dstr(q), mode: 'num', value: 30,
-          guide: [{ p: 'Divide as if the point were not there: ' + fmtInt(D.i) + ' ÷ ' + dv + ' = ?', a: String(q.i), why: fmtInt(D.i) + ' ÷ ' + dv + ' = ' + q.i + '.' },
-            { p: 'How many digits come after the point in ' + dstr(D) + '?', a: '1', why: 'One: the ' + String(D.i).slice(-1) + '.' }],
-          finalPrompt: 'The point goes straight up: the answer also has 1 digit after the point. So ' + qs3 + ' = ?',
-          steps: ['Divide as if there were no point: ' + fmtInt(D.i) + ' ÷ ' + dv + ' = ' + q.i + '.', 'The point goes straight up into the answer: ' + dstr(q) + '.'] }; }
-      if (lvl === 4) { q = R(12, 86); dv = dec(R(12, 89), 2); if (dv.i % 10 === 0) dv.i += 1; D = dec(q * dv.i, 2);
-        var qs4 = dstr(D) + ' ÷ ' + dstr(dv);
-        return { q: qs4, ans: String(q), mode: 'num', value: 30,
-          guide: [{ p: 'Make the divisor a whole number: move the point in ' + dstr(dv) + ' 2 places right. What is it now?', a: String(dv.i), why: dstr(dv) + ' → ' + dv.i + '.' },
-            { p: 'Move the point in ' + dstr(D) + ' the SAME 2 places right. What is it now?', a: String(D.i), why: dstr(D) + ' → ' + fmtInt(D.i) + '.' },
-            { p: 'Now ' + fmtInt(D.i) + ' ÷ ' + dv.i + ' = ?', a: String(q), why: fmtInt(D.i) + ' ÷ ' + dv.i + ' = ' + q + '.' }],
-          finalPrompt: 'Moving both points the same way keeps the answer the same. So ' + qs4 + ' = ?',
-          steps: ['Make the divisor whole: move both points 2 places right.', qs4 + ' becomes ' + fmtInt(D.i) + ' ÷ ' + dv.i + '.', fmtInt(D.i) + ' ÷ ' + dv.i + ' = ' + q + '.'] }; }
-      if (lvl >= 6) { // level 6: decimal ÷ decimal with a decimal answer, e.g. 1.457 ÷ 0.31 = 4.7
-        q = dec(R(12, 98), 1); if (q.i % 10 === 0) q.i += 1; dv = dec(R(12, 89), 2); if (dv.i % 10 === 0) dv.i += 1; D = dec(q.i * dv.i, 3);
-        var D1 = dec(D.i, 1), qs6 = dstr(D) + ' ÷ ' + dstr(dv);
-        return { q: qs6, ans: dstr(q), mode: 'num', value: 40,
-          guide: [{ p: 'Make the divisor whole: move the point in ' + dstr(dv) + ' 2 places right. What is it now?', a: String(dv.i), why: dstr(dv) + ' → ' + dv.i + '.' },
-            { p: 'Move the point in ' + dstr(D) + ' the SAME 2 places right. What is it now?', a: dstr(D1), why: dstr(D) + ' → ' + dstr(D1) + '.' },
-            { p: 'Divide ignoring the point: ' + fmtInt(D.i) + ' ÷ ' + dv.i + ' = ?', a: String(q.i), why: fmtInt(D.i) + ' ÷ ' + dv.i + ' = ' + q.i + '.' }],
-          finalPrompt: dstr(D1) + ' has 1 digit after the point, so the answer does too. So ' + qs6 + ' = ?',
-          steps: ['Move both points 2 places right: ' + qs6 + ' becomes ' + dstr(D1) + ' ÷ ' + dv.i + '.', fmtInt(D.i) + ' ÷ ' + dv.i + ' = ' + q.i + ', and the point goes straight up: ' + dstr(q) + '.'] };
+    'dec-div': function (lvl) { // Topic 6, lessons 6-3 and 6-4: a decimal divided by a WHOLE number (class has not reached dividing BY a decimal)
+      // lvl 3 = 6-3 one-digit divisor · 4 = 6-3 tricky · 5 = 6-4 two-digit divisor · 6 = 6-4 tricky.
+      // Tricky = his three slips: an answer below 1 (0.57), a zero inside the answer (1.06), a zero to add at the end (5.2 ÷ 8).
+      var two = lvl >= 5, tricky = lvl === 4 || lvl >= 6, kind = tricky ? pickOf(['small', 'zero', 'add']) : '', qi, s, d, Di, g = 0;
+      do {
+        if (kind === 'add') d = two ? pickOf([12, 14, 15, 16, 18, 24, 25, 28, 32, 35, 36, 45, 48]) : pickOf([4, 5, 6, 8]); // divisors that need a zero added
+        else { d = two ? R(12, 48) : R(3, 9); if (d % 10 === 0) d += 1; }
+        if (kind === 'small') { s = 2; qi = R(12, 98); }                      // 0.12 to 0.98
+        else if (kind === 'zero') { s = 2; qi = R(1, 9) * 100 + R(1, 9); }    // 1.06, 3.07
+        else if (Math.random() < 0.5) { s = 1; qi = R(12, 98); }              // 1.2 to 9.8
+        else { s = 2; qi = R(112, 989); }                                     // 1.12 to 9.89
+        Di = qi * d;
+      } while (++g < 500 && (qi % 10 === 0 || Di >= 40000 || (kind === 'add') !== (Di % 10 === 0) || (kind !== 'zero' && String(qi).indexOf('0') >= 0)));
+      var Ds = dstr(dec(Di, s)), full = String(Di); while (full.length <= s) full = '0' + full;
+      full = full.slice(0, full.length - s) + '.' + full.slice(full.length - s);   // the dividend with s digits after the point (5.2 -> 5.20)
+      var ans = dstr(dec(qi, s)), qs = Ds + ' ÷ ' + d, added = kind === 'add';
+      return { q: qs, ans: ans, mode: 'num', value: two ? 40 : 30,
+        guide: [{ p: (added ? 'Write ' + Ds + ' as ' + full + ' (a zero on the end changes nothing). ' : '') + 'Divide as if the point were not there: ' + fmtInt(Di) + ' ÷ ' + d + ' = ?', a: String(qi), why: fmtInt(Di) + ' ÷ ' + d + ' = ' + qi + '.' },
+          { p: 'How many digits come after the point in ' + full + '?', a: String(s), why: full + ' has ' + s + '.' }],
+        finalPrompt: 'The point goes straight up, so the answer also has ' + s + ' digit' + (s > 1 ? 's' : '') + ' after the point' + (qi < Math.pow(10, s) ? ' (write 0 in front of the point)' : '') + '. So ' + qs + ' = ?',
+        steps: (added ? ['Write ' + Ds + ' as ' + full + '.'] : []).concat(['Divide as if there were no point: ' + fmtInt(Di) + ' ÷ ' + d + ' = ' + qi + '.', 'The point goes straight up into the answer: ' + ans + '.']) };
+    },
+    'pow10-div': function (lvl) { // Topic 6, lesson 6-1: divide by 10, 100 or 1,000 (the point moves left)
+      var z, i, s;
+      if (lvl <= 3) { z = R(1, 2); s = R(1, 2); i = R(12, 989); }               // 34.5 ÷ 100
+      else if (lvl === 4) { z = R(2, 3); s = R(1, 2); i = R(2, 98); }            // 0.6 ÷ 100, 7.2 ÷ 1,000 (zeros to fill)
+      else { z = R(1, 3); s = 0; i = R(3, 98) * pickOf([1, 10, 100]); }          // 47 ÷ 1,000, 3,600 ÷ 100
+      if (s && i % 10 === 0) i += 1;
+      var pw = Math.pow(10, z), ans = dstr(dec(i, s + z)), ns = s ? dstr(dec(i, s)) : fmtInt(i), qs = ns + ' ÷ ' + fmtInt(pw), pl = z + ' place' + (z > 1 ? 's' : '');
+      return { q: qs, ans: ans, mode: 'num', value: 20, sub: z > 1 ? fmtInt(pw) + ' is the same as 10' + (z === 2 ? '²' : '³') : '',
+        guide: [{ p: 'Dividing by ' + fmtInt(pw) + ' makes the number smaller. Does the decimal dot move left or right? type left or right', a: 'left', mode: 'text', why: 'Left makes it smaller.' },
+          { p: 'How many places does the point move when you divide by ' + fmtInt(pw) + '? (count the zeros)', a: String(z), why: fmtInt(pw) + ' has ' + z + ' zero' + (z > 1 ? 's' : '') + '.' }],
+        finalPrompt: 'Move the point ' + pl + ' LEFT. Fill any empty places with zeros. So ' + qs + ' = ?',
+        steps: [fmtInt(pw) + ' has ' + z + ' zero' + (z > 1 ? 's' : '') + '.', 'Move the point ' + pl + ' left: ' + ns + ' → ' + ans + '.'] };
+    },
+    'est-div': function (lvl) { // Topic 6, lesson 6-2: estimate to place the decimal point
+      var d = pickOf([18, 19, 21, 22, 28, 29, 31, 32, 38, 39, 41, 42, 48]), qi = R(105, 989), s = lvl <= 3 ? 2 : lvl === 4 ? 1 : pickOf([1, 2, 3]);
+      if (qi % 10 === 0) qi += 1;
+      var Ds = dstr(dec(qi * d, s)), ans = dstr(dec(qi, s)), qs = Ds + ' ÷ ' + d, digs = String(qi).split('').join(' '), rd = Math.round(d / 10) * 10;
+      var it = { q: qs, ans: ans, mode: 'num', value: 20, sub: 'The answer has the digits ' + digs + '. Estimate to place the point.' };
+      if (s === 3) { // an answer below 1
+        it.guide = [{ p: 'Is ' + Ds + ' smaller than ' + d + '? type y or n', a: 'y', mode: 'text', why: 'Yes.' }];
+        it.finalPrompt = 'A smaller number divided by a bigger one is less than 1. The digits are ' + digs + '. So ' + qs + ' = ?';
+        it.steps = [Ds + ' is smaller than ' + d + ', so the answer is less than 1.', 'So it is ' + ans + '.'];
+      } else {
+        var raw = qi * d / Math.pow(10, s) / rd, m = s === 2 ? Math.max(1, Math.round(raw)) : Math.max(1, Math.round(raw / 10)) * 10;
+        it.guide = [{ p: 'Use easy numbers: ' + fmtInt(m * rd) + ' ÷ ' + rd + ' = ?', a: String(m), why: fmtInt(m * rd) + ' ÷ ' + rd + ' = ' + m + '.' }];
+        it.finalPrompt = 'So the answer is near ' + m + '. The digits are ' + digs + '. So ' + qs + ' = ?';
+        it.steps = ['Use easy numbers: ' + fmtInt(m * rd) + ' ÷ ' + rd + ' = ' + m + '.', 'The answer is near ' + m + ', so it is ' + ans + '.'];
       }
-      var k = R(2, 9), m = R(2, 9) * pickOf([10, 100]), sh = pickOf([1, 2]);
-      dv = dec(k, sh); var whole = k * m, big = whole * Math.pow(10, sh), ansN = m * Math.pow(10, sh), qs5 = fmtInt(whole) + ' ÷ ' + dstr(dv);
-      return { q: qs5, ans: String(ansN), mode: 'num', value: 30,
-        guide: [{ p: 'Make ' + dstr(dv) + ' a whole number: how many places must its point move right?', a: String(sh), why: dstr(dv) + ' → ' + k + ' is ' + sh + ' place' + (sh > 1 ? 's' : '') + '.' },
-          { p: 'Move the point in ' + fmtInt(whole) + ' the same ' + sh + ' place' + (sh > 1 ? 's' : '') + ' (add zeros). What is it now?', a: String(big), why: fmtInt(whole) + ' → ' + fmtInt(big) + '.' },
-          { p: 'Now ' + fmtInt(big) + ' ÷ ' + k + ' = ?', a: String(ansN), why: fmtInt(big) + ' ÷ ' + k + ' = ' + fmtInt(ansN) + '.' }],
-        finalPrompt: 'Dividing by a number smaller than 1 makes the answer BIGGER. So ' + qs5 + ' = ?',
-        steps: ['Make the divisor whole: move both points ' + sh + ' place' + (sh > 1 ? 's' : '') + ' right.', fmtInt(whole) + ' becomes ' + fmtInt(big) + ', and ' + dstr(dv) + ' becomes ' + k + '.', fmtInt(big) + ' ÷ ' + k + ' = ' + fmtInt(ansN) + '.'] };
+      return it;
     },
     'zeros-div': function (lvl) { // his dropped-zero mistake (4800 ÷ 6 answered 80)
       var a = R(2, 9), b = R(2, 9), z1 = lvl >= 6 ? R(4, 6) : lvl >= 5 ? R(3, 5) : R(2, 4), z2 = R(1, Math.min(2, z1 - 1));
@@ -155,12 +171,9 @@
       return { q: it.q, sub: 'Just this: what is the WHOLE-number part of the answer (the digits before the point)?', ans: whole, steps: ['Estimate first: about ' + Math.round(a) + ' × ' + (Math.round(b * 10) / 10) + '. The exact answer is ' + it.ans + '.'] };
     },
     'dec-div': function (lvl) {
-      var it = GEN['dec-div'](Math.max(4, lvl)), m = it.q.replace(/,/g, '').split(' ÷ '), sh = (m[1].split('.')[1] || '').length;
-      if (!sh) { var d = Number(m[1]), D = Number(m[0]); return { q: it.q, sub: 'Just this: about how much is it? Round to the nearest whole number.', ans: String(Math.round(D / d)), steps: ['Divide ignoring the point, then the point goes straight up: about ' + Math.round(D / d) + '.'] }; }
-      var D2 = Number(m[0]) * Math.pow(10, sh), r = Math.random();
-      if (r < 0.34) return { q: it.q, sub: 'Just this: how many places must BOTH points move right so you divide by a whole number?', ans: String(sh), steps: [m[1] + ' needs ' + sh + ' place' + (sh > 1 ? 's' : '') + ' to become whole, and the other number moves the same.'] };
-      if (r < 0.67) return { q: it.q, sub: 'Just this: after moving both points, what number are you dividing BY?', ans: String(Math.round(Number(m[1]) * Math.pow(10, sh))), steps: [m[1] + ' becomes ' + Math.round(Number(m[1]) * Math.pow(10, sh)) + '.'] };
-      return { q: it.q, sub: 'Just this: after moving both points, what number are you dividing (the one before ÷)?', ans: String(Math.round(D2 * 1000) / 1000), steps: [m[0] + ' becomes ' + (Math.round(D2 * 1000) / 1000) + '.'] };
+      var it, m, D, d, f, g = 0; // skip answers that sit close to a half, where rounding is a coin flip
+      do { it = GEN['dec-div'](lvl); m = it.q.replace(/,/g, '').split(' ÷ '); D = Number(m[0]); d = Number(m[1]); f = D / d - Math.floor(D / d); } while (Math.abs(f - 0.5) < 0.1 && ++g < 50);
+      return { q: it.q, sub: 'Just this: about how much is it? Round to the nearest whole number.', ans: String(Math.round(D / d)), steps: ['Use easy numbers: ' + it.q + ' is about ' + Math.round(D / d) + '. (Exactly ' + it.ans + '.)'] };
     },
     'long-div': function (lvl) {
       var it = GEN['long-div'](lvl), m = it.q.replace(/,/g, '').split(' ÷ '), D = String(m[0]), d = Number(m[1]), cur = 0, i = 0;
@@ -272,7 +285,84 @@
   ];
 
   // ── Grammar (advanced). Each item: s = the prompt, a = the answer, l = level 1-3, why = the breakdown. ──
+  // ── Social Studies Unit 1 Lesson 3: the seven Native American cultural regions (test Tue 2026-12-08) ──
+  // From the class study guide: 21 artifacts (homes, clothing, tools) and the map. Those are `core` and come first,
+  // in this order (hardest lands first), each until he gets it right that day; then the extras; then round again.
+  // The land for each artifact is from general knowledge of the lesson: if his textbook disagrees, the textbook wins.
+  var LAND = { nw: 'Northwest Coast', pl: 'Plateau', ci: 'California-Intermountain', sw: 'Southwest', gp: 'Great Plains', ew: 'Eastern Woodlands', se: 'Southeast' };
+  var LFIN = {
+    nw: 'The rainy coast with giant cedar trees and rivers full of salmon. Which land?',
+    pl: 'High land between the mountain ranges, far from the ocean, with freezing winters. Which land?',
+    ci: 'An ocean coast with redwoods and clams, plus dry basin land beside it. Which land?',
+    sw: 'The hot, dry desert with few trees. Which land?',
+    gp: 'Grass to the horizon in the middle of the country. Which land?',
+    ew: 'Thick forests and many lakes in the northeast. Which land?',
+    se: 'Hot, sticky and swampy, in the bottom right corner of the map. Which land?',
+  };
+  function LI(id, r, s, why, gp, ga, core) { return { id: id, s: s, a: LAND[r], l: 1, why: why, g: { p: gp, a: ga }, f: LFIN[r], core: !!core }; }
+  function LA(id, r, thing, why, gp, ga) { return LI(id, r, 'Which land made the ' + thing + '?', why, gp, ga, true); }
+  function LW(id, s, a, why, gp, ga) { return { id: id, s: s, a: a, l: 1, why: why, g: { p: gp, a: ga }, f: 'Now type it again from memory.', sub: 'Type one word.', k: 0 }; }
+  var CEDAR = 'The clue word is CEDAR. Cedar trees grow huge where it rains almost every day. Is that land rainy or dry? type rainy or dry';
+  var BUFF = 'The clue word is BUFFALO. Buffalo herds lived on huge open land covered in what? type grass or forest';
+  var LANDS = [
+    // homes
+    LA('h-pl', 'pl', 'underground winter house', 'Plateau winters are freezing. A house dug into the earth stays warm.', 'A house dug into the ground stays warm. So were winters in this land freezing or mild? type freezing or mild', 'freezing'),
+    LA('h-ci', 'ci', 'cone-shaped redwood house', 'REDWOOD trees grow in California.', 'The clue word is REDWOOD. In which state do giant redwood trees grow? type california or florida', 'california'),
+    LA('h-se', 'se', 'palm-leaf chickee built on a platform', 'PALM trees grow in the hot Southeast. The platform keeps the floor above swampy ground.', 'Palm trees grow where it is hot, and the platform keeps the floor above wet ground. Is this land swampy or dry? type swampy or dry', 'swampy'),
+    LA('h-ew', 'ew', 'birch-bark wigwam', 'BIRCH trees fill the forests of the Eastern Woodlands.', 'The clue word is BIRCH, a tree. Is this land thick forest or open desert? type forest or desert', 'forest'),
+    LA('h-sw', 'sw', 'adobe pueblo apartments', 'ADOBE is sun-dried clay brick. The desert Southwest has clay and sun, but few trees.', 'ADOBE is brick made of clay dried in the sun. Is this land wet or dry? type wet or dry', 'dry'),
+    LA('h-nw', 'nw', 'wood house with cedar totem poles', 'CEDAR trees grow huge on the rainy Northwest Coast.', CEDAR, 'rainy'),
+    LA('h-gp', 'gp', 'buffalo-skin teepee', 'BUFFALO lived on the Great Plains. A teepee packs up fast to follow the herds.', BUFF, 'grass'),
+    // clothing
+    LA('c-pl', 'pl', 'woven-grass basket hat', 'The clamshell needs an ocean (California), so the grass hat is the Plateau.', 'Two lands are easy to mix up: one made a clamshell necklace, one made this grass hat. Clams need an ocean. Does the Plateau touch the ocean? type y or n', 'n'),
+    LA('c-ci', 'ci', 'clamshell necklace', 'Clams live in the OCEAN. California has a coast, the Plateau does not.', 'Clams live in the ocean. Does this land have an ocean coast? type y or n', 'y'),
+    LA('c-se', 'se', 'turkey-feather ceremonial cape', 'On the study guide, the turkey-feather cape is the one from the Southeast.', 'There are two capes. The cedar-bark cape is from the Northwest Coast, so this one is from the hot, swampy land. Is that land in the north or the south? type north or south', 'south'),
+    LA('c-ew', 'ew', 'deerskin leggings', 'DEER live in forests. Deerskin means Eastern Woodlands.', 'Deer live among trees. Is this land forest or desert? type forest or desert', 'forest'),
+    LA('c-sw', 'sw', 'woven cotton dress', 'Farmers in the desert Southwest grew COTTON and wove it.', 'Cotton was farmed in a hot, dry land. Is that a desert or a swamp? type desert or swamp', 'desert'),
+    LA('c-nw', 'nw', 'waterproof cedar-bark cape', 'CEDAR again, and waterproof for all that rain: Northwest Coast.', CEDAR, 'rainy'),
+    LA('c-gp', 'gp', 'buffalo-hide blanket', 'BUFFALO means Great Plains, every time.', BUFF, 'grass'),
+    // tools
+    LA('t-pl', 'pl', 'wood-handled tool for digging roots', 'Plateau people dug wild ROOTS for food.', 'What did people dig up with this tool to eat? type roots or shells', 'roots'),
+    LA('t-ci', 'ci', 'grass basket with shells, beads, and feathers', 'SHELLS come from the ocean, so this basket is from California-Intermountain.', 'The clue word is SHELLS. Where do shells come from? type ocean or desert', 'ocean'),
+    LA('t-se', 'se', 'cypress dugout canoe', 'CYPRESS trees grow in Southeast swamps.', 'Cypress trees grow with their roots in water. Is this land swampy or dry? type swampy or dry', 'swampy'),
+    LA('t-ew', 'ew', 'birch-bark canoe', 'BIRCH bark means Eastern Woodlands, a land of lakes and rivers.', 'The clue word is BIRCH, a tree. Is this land thick forest or open desert? type forest or desert', 'forest'),
+    LA('t-sw', 'sw', 'clay pot', 'CLAY is the building block of the Southwest: adobe homes, clay pots.', 'This land made homes AND pots from clay because it had few of these. type trees or rocks', 'trees'),
+    LA('t-nw', 'nw', 'cedar-bark fish trap', 'CEDAR bark and rivers full of salmon: Northwest Coast.', CEDAR, 'rainy'),
+    LA('t-gp', 'gp', 'buffalo-hide shield', 'BUFFALO hide means Great Plains.', BUFF, 'grass'),
+    // the map
+    LI('m-pl', 'pl', 'On the map: the inland northwest, between two mountain ranges. Which land?', 'The Plateau is high land between the mountains, away from the ocean.', 'Does this land touch the ocean? type y or n', 'n', true),
+    LI('m-ci', 'ci', 'On the map: south of the Northwest Coast, a long ocean coast plus the dry basin land beside it. Which land?', 'California-Intermountain covers the coast and the dry basin next to it.', 'Is this land north or south of the Northwest Coast? type north or south', 'south', true),
+    LI('m-se', 'se', 'On the map: the bottom right corner, where Florida is today. Which land?', 'The Southeast is the bottom right corner of the map.', 'Florida is hot and wet. Is this land swampy or dry? type swampy or dry', 'swampy', true),
+    LI('m-ew', 'ew', 'On the map: the northeast, around the Great Lakes and across to the Atlantic Ocean. Which land?', 'The Eastern Woodlands cover the northeast and the Great Lakes.', 'Is this land in the east or the west? type east or west', 'east', true),
+    LI('m-sw', 'sw', 'On the map: the desert corner where Arizona and New Mexico are today. Which land?', 'The Southwest is the desert corner.', 'Arizona and New Mexico are hot and dry. Is this land a desert or a swamp? type desert or swamp', 'desert', true),
+    LI('m-nw', 'nw', 'On the map: the thin strip along the Pacific Ocean in the top left. Which land?', 'The Northwest Coast is the thin strip along the Pacific.', 'Is this land on the west side of the map or the east side? type west or east', 'west', true),
+    LI('m-gp', 'gp', 'On the map: the huge middle of the country, from Canada down to Texas. Which land?', 'The Great Plains fill the middle of the map.', 'Is this land in the middle of the country or on a coast? type middle or coast', 'middle', true),
+    // extras: the land from its description, with no artifact to lean on
+    LI('e-pl', 'pl', 'High land between mountain ranges, far from the ocean. Winters are freezing and people dig wild roots. Which land?', 'That describes the Plateau.', 'Does this land touch the ocean? type y or n', 'n'),
+    LI('e-ci', 'ci', 'A long ocean coast with giant redwood trees, plus dry basin land with grasses. Which land?', 'That describes California-Intermountain.', 'In which state do giant redwood trees grow? type california or florida', 'california'),
+    LI('e-se', 'se', 'Hot, sticky and swampy, with palm and cypress trees. Which land?', 'That describes the Southeast.', 'Is this land in the north or the south? type north or south', 'south'),
+    LI('e-ew', 'ew', 'Thick forests, many lakes and snowy winters. Deer live in the woods. Which land?', 'That describes the Eastern Woodlands.', 'Is this land in the east or the west? type east or west', 'east'),
+    LI('e-sw', 'sw', 'Hot, dry desert with few trees. People farm cotton and build with sun-dried clay. Which land?', 'That describes the Southwest.', 'Is this land wet or dry? type wet or dry', 'dry'),
+    LI('e-nw', 'nw', 'It rains most days. The trees are giant and the rivers are full of salmon. Which land?', 'That describes the Northwest Coast.', 'Is this land rainy or dry? type rainy or dry', 'rainy'),
+    LI('e-gp', 'gp', 'Almost no trees. Just grass to the horizon and thundering herds. Which land?', 'That describes the Great Plains.', 'Which animal moved in thundering herds across the grass? type buffalo or deer', 'buffalo'),
+    // extras: recall the material or the home (typed from memory, one word)
+    LW('w-buffalo', 'Great Plains people made teepees, blankets and shields from one animal. Which animal?', 'buffalo', 'Buffalo gave the Great Plains people homes, blankets and shields.', 'It moved in huge herds across the grass. type buffalo or deer', 'buffalo'),
+    LW('w-cedar', 'Northwest Coast people made capes, fish traps and totem poles from one tree. Which tree?', 'cedar', 'Cedar grows huge on the rainy Northwest Coast.', 'It grows huge where it rains almost every day. type cedar or palm', 'cedar'),
+    LW('w-birch', 'Eastern Woodlands people covered wigwams and canoes with the bark of one tree. Which tree?', 'birch', 'Birch bark covered wigwams and canoes.', 'Its bark peels off in big light sheets. type birch or cypress', 'birch'),
+    LW('w-adobe', 'Southwest pueblos were built from bricks of sun-dried clay. What is that brick called?', 'adobe', 'Adobe is sun-dried clay brick.', 'type adobe or cedar', 'adobe'),
+    LW('w-redwood', 'California people built cone-shaped houses from the bark of one giant tree. Which tree?', 'redwood', 'Redwoods grow in California.', 'It is the tallest tree in the world and grows in California. type redwood or birch', 'redwood'),
+    LW('w-palm', 'Southeast chickees had roofs made from the leaves of one tree. Which tree?', 'palm', 'Palm leaves roofed the chickee.', 'It grows where it is hot. type palm or cedar', 'palm'),
+    LW('w-cypress', 'Southeast dugout canoes were carved from one swamp tree. Which tree?', 'cypress', 'Cypress trees grow in Southeast swamps.', 'It grows with its roots in water. type cypress or birch', 'cypress'),
+    LW('w-under', 'Plateau people kept warm in winter in houses built where? (one word)', 'underground', 'Plateau winter houses were dug into the ground.', 'Were they built on platforms or underground? type platforms or underground', 'underground'),
+    LW('w-teepee', 'What is the Great Plains home made of buffalo skin called?', 'teepee', 'A teepee packs up fast to follow the buffalo.', 'type teepee or wigwam', 'teepee'),
+    LW('w-wigwam', 'What is the Eastern Woodlands home covered in birch bark called?', 'wigwam', 'A wigwam is covered in birch bark.', 'type wigwam or pueblo', 'wigwam'),
+    LW('w-chickee', 'What is the Southeast home with a palm-leaf roof on a platform called?', 'chickee', 'A chickee stands on a platform above swampy ground.', 'type chickee or teepee', 'chickee'),
+    LW('w-pueblo', 'What is the Southwest apartment-style home made of adobe called?', 'pueblo', 'A pueblo is built from adobe.', 'type pueblo or chickee', 'pueblo'),
+  ];
+
   var G = {
+    lands: { k: 7, core: true, mode: 'text', items: LANDS,
+      sub: 'Type the land: Northwest Coast · Plateau · California · Southwest · Great Plains · Eastern Woodlands · Southeast' },
     sentence: { k: 4, sub: 'Type 1 simple · 2 compound · 3 complex · 4 compound-complex', mode: 'text', items: [
       { s: 'Parker and his cousin built a tower and defended it all night.', a: '1', l: 2, why: 'One subject (Parker and his cousin), one verb set (built and defended). One clause: SIMPLE.' },
       { s: 'After the long, noisy storm, the creepers crept out of the cave.', a: '1', l: 2, why: '"After the long, noisy storm" has no verb: a phrase. One clause: SIMPLE.' },
@@ -376,6 +466,7 @@
   // Guided steps after a miss on an authored item: he works out the key idea, then answers again himself.
   function gGuide(k, y) {
     var T = function (p, a, mode) { return { p: p, a: a, mode: mode || 'text' }; };
+    if (k === 'lands') return { guide: [T(y.g.p, y.g.a)], finalPrompt: y.f };
     if (k === 'sentence') {
       var n = (y.a === '2' || y.a === '4') ? '2' : '1', dep = (y.a === '3' || y.a === '4') ? 'y' : 'n';
       return { guide: [T('How many parts could stand alone as a full sentence (a subject + a verb)? type 1 or 2', n, 'num'),
@@ -412,6 +503,8 @@
   var SKILLS = {
     'dec-mul': { levels: [3, 4, 5, 6], w: 13 }, 'long-div': { levels: [3, 4, 5, 6], w: 11 }, 'dec-div': { levels: [3, 4, 5, 6], w: 11 },
     'rem-word': { levels: [4, 5, 6], w: 7 }, 'zeros-div': { levels: [3, 4, 5, 6], w: 4 },
+    'pow10-div': { levels: [3, 4, 5], w: 6 }, 'est-div': { levels: [3, 4, 5], w: 6 },
+    lands: { levels: [1], w: 6 },
     spell: { w: 18 },
     sentence: { levels: [1, 2, 3], w: 6 }, subject: { levels: [1, 2, 3], w: 4 }, agreement: { levels: [1, 2, 3], w: 6 },
     pronoun: { levels: [1, 2, 3], w: 5 }, fragrun: { levels: [1, 2, 3], w: 6 }, verbals: { levels: [1, 2, 3], w: 4 },
@@ -459,6 +552,14 @@
     return scored[0][1];
   }
 
+  // A `core` skill (lands): the core items first, six at a time in list order, each until he gets it right today;
+  // then every other item until right today; then round again.
+  function corePool(items, idOf) {
+    var gs = load().gram, d = today(), todo = function (z) { return (gs[idOf(z)] || {}).rightDay !== d; };
+    var a = items.filter(function (z) { return z.core && todo(z); }); if (a.length) return a.slice(0, 6);
+    a = items.filter(todo); return a.length ? a : items;
+  }
+
   function spellItem() {
     var L = load(), now = Date.now();
     var pool = WORDS.map(function (w) { return { kind: 'chunk', w: w }; }).concat(WORDS.map(function (w) { return { kind: 'fix', w: w }; }))
@@ -499,12 +600,14 @@
       if (MICRO[k] && !review && (x.scaffold || x.nearMiss)) {
         it = MICRO[k](lvl); it.mode = 'num'; it.value = 20; it.micro = true; it.guide = []; it.finalPrompt = ''; it.microPenalty = 10; // a wrong quick answer costs 10 s: guessing loses
         it.id = 'sch-' + k + '-micro-' + Date.now().toString(36); x.nearMiss = null;
-      } else if (GEN[k]) { var cap = { 'long-div': 4, 'dec-div': 5 }[k] || 6; it = GEN[k](Math.min(lvl, cap)); it.id = 'sch-' + k + '-' + Date.now().toString(36); }
+      } else if (GEN[k]) { var cap = { 'long-div': 4 }[k] || 6; it = GEN[k](Math.min(lvl, cap)); it.id = 'sch-' + k + '-' + Date.now().toString(36); }
       else {
         var g = G[k], items = g.items.filter(function (y) { return y.l === lvl; });
         if (!items.length) items = g.items;
-        var y = leastSeen(items, load().gram, function (z) { return k + ':' + z.s.slice(0, 28); });
-        it = { q: y.s, sub: g.sub, ans: y.a, mode: g.mode, value: 30, long: true, steps: [y.why], key: k + ':' + y.s.slice(0, 28), k: g.k || 0 };
+        var idOf = function (z) { return k + ':' + (z.id || z.s.slice(0, 28)); };
+        if (g.core) items = corePool(items, idOf);
+        var y = leastSeen(items, load().gram, idOf);
+        it = { q: y.s, sub: y.sub || g.sub, ans: y.a, mode: g.mode, value: 30, long: true, steps: [y.why], key: idOf(y), k: y.k != null ? y.k : (g.k || 0) };
         var gg = gGuide(k, y); it.guide = gg.guide; it.finalPrompt = gg.finalPrompt;
         it.id = 'sch-' + k + '-' + it.key.slice(k.length + 1).replace(/[^a-z0-9]+/gi, '-').toLowerCase();
       }
@@ -535,6 +638,13 @@
     verbals: { gerund: 'g', participle: 'p', infinitive: 'i' },
     fragrun: { correct: 'c', fragment: 'f', runon: 'r', runonsentence: 'r', commasplice: 'r' },
     sentence: { simple: '1', compound: '2', complex: '3', compoundcomplex: '4' },
+    lands: { nw: 'northwest coast', northwest: 'northwest coast', nwcoast: 'northwest coast', pacificnorthwest: 'northwest coast',
+      pl: 'plateau', theplateau: 'plateau',
+      ci: 'california-intermountain', california: 'california-intermountain', cali: 'california-intermountain', intermountain: 'california-intermountain', californiaandintermountain: 'california-intermountain',
+      sw: 'southwest', gp: 'great plains', plains: 'great plains', theplains: 'great plains',
+      ew: 'eastern woodlands', woodlands: 'eastern woodlands', eastern: 'eastern woodlands', woodland: 'eastern woodlands', easternwoodland: 'eastern woodlands',
+      se: 'southeast',
+      bison: 'buffalo', buffalos: 'buffalo', buffaloes: 'buffalo', tipi: 'teepee', tepee: 'teepee', teepees: 'teepee', wigwams: 'wigwam', chikee: 'chickee', chickees: 'chickee', pueblos: 'pueblo', palms: 'palm', palmetto: 'palm', redwoods: 'redwood' },
   };
   // Throwaway answers (he types "0" or a key-mash to skip): never pay, never lower his level, never let him move on.
   var MATHS = { 'dec-mul': 1, 'long-div': 1, 'dec-div': 1, 'rem-word': 1, 'zeros-div': 1 };
