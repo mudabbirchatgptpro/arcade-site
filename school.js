@@ -88,7 +88,7 @@
       var Ds = dstr(dec(Di, s)), full = String(Di); while (full.length <= s) full = '0' + full;
       full = full.slice(0, full.length - s) + '.' + full.slice(full.length - s);   // the dividend with s digits after the point (5.2 -> 5.20)
       var ans = dstr(dec(qi, s)), qs = Ds + ' ÷ ' + d, added = kind === 'add';
-      return { q: qs, ans: ans, mode: 'num', value: two ? 40 : 30,
+      return { q: qs, sub: Di < d * Math.pow(10, s) ? 'On paper: ' + d + ' ) ' + Ds + '   (the first number goes inside)' : undefined, ans: ans, mode: 'num', value: two ? 40 : 30,
         guide: [{ p: (added ? 'Write ' + Ds + ' as ' + full + ' (a zero on the end changes nothing). ' : '') + 'Divide as if the point were not there: ' + fmtInt(Di) + ' ÷ ' + d + ' = ?', a: String(qi), why: fmtInt(Di) + ' ÷ ' + d + ' = ' + qi + '.' },
           { p: 'How many digits come after the point in ' + full + '?', a: String(s), why: full + ' has ' + s + '.' }],
         finalPrompt: 'The point goes straight up, so the answer also has ' + s + ' digit' + (s > 1 ? 's' : '') + ' after the point' + (qi < Math.pow(10, s) ? ' (write 0 in front of the point)' : '') + '. So ' + qs + ' = ?',
@@ -304,39 +304,55 @@
   function LW(id, s, a, why, gp, ga) { return { id: id, s: s, a: a, l: 1, why: why, g: { p: gp, a: ga }, f: 'Now type it again from memory.', sub: 'Type one word.', k: 0 }; }
   var CEDAR = 'The clue word is CEDAR. Cedar trees grow huge where it rains almost every day. Is that land rainy or dry? type rainy or dry';
   var BUFF = 'The clue word is BUFFALO. Buffalo herds lived on huge open land covered in what? type grass or forest';
+  var LPTS = {
+    nw: '95,60 150,60 152,120 155,205 150,238 108,245 98,215 88,160 88,110',
+    pl: '150,60 290,60 285,140 265,205 155,205 152,120',
+    ci: '108,245 150,238 155,205 265,205 300,250 310,330 245,345 225,412 252,520 236,526 190,425 150,350 120,290',
+    sw: '245,345 310,330 400,335 405,430 300,430 225,412',
+    gp: '290,60 560,60 575,150 590,260 585,330 600,400 560,452 522,522 482,462 432,472 405,430 400,335 310,330 300,250 265,205 285,140',
+    ew: '560,60 600,92 655,78 700,118 745,150 790,122 900,58 925,95 898,150 860,200 842,258 852,300 838,325 700,335 585,330 590,260 575,150',
+    se: '585,330 700,335 838,325 800,372 790,412 832,500 815,542 778,482 760,424 700,428 640,442 560,452 600,400'
+  };
+  function landPic(r) {
+    var h = '<svg viewBox="70 45 870 510" xmlns="http://www.w3.org/2000/svg" style="display:block;width:300px;max-width:100%;height:auto;margin:0 auto 8px">';
+    for (var x in LPTS) if (x !== r) h += '<polygon points="' + LPTS[x] + '" fill="#6f6aa0" stroke="#15122c" stroke-width="5" stroke-linejoin="round"/>';
+    return h + '<polygon points="' + LPTS[r] + '" fill="#ffd25e" stroke="#ffffff" stroke-width="6" stroke-linejoin="round"/></svg>';
+  }
+  function LM(id, r, why, gp, ga) { var it = LI(id, r, 'Which land is gold on this map?', why, gp, ga, true); it.pic = landPic(r); return it; }
   var LANDS = [
-    // homes
-    LA('h-pl', 'pl', 'underground winter house', 'Plateau winters are freezing. A house dug into the earth stays warm.', 'A house dug into the ground stays warm. So were winters in this land freezing or mild? type freezing or mild', 'freezing'),
-    LA('h-ci', 'ci', 'cone-shaped redwood house', 'REDWOOD trees grow in California.', 'The clue word is REDWOOD. In which state do giant redwood trees grow? type california or florida', 'california'),
-    LA('h-se', 'se', 'palm-leaf chickee built on a platform', 'PALM trees grow in the hot Southeast. The platform keeps the floor above swampy ground.', 'Palm trees grow where it is hot, and the platform keeps the floor above wet ground. Is this land swampy or dry? type swampy or dry', 'swampy'),
-    LA('h-ew', 'ew', 'birch-bark wigwam', 'BIRCH trees fill the forests of the Eastern Woodlands.', 'The clue word is BIRCH, a tree. Is this land thick forest or open desert? type forest or desert', 'forest'),
-    LA('h-sw', 'sw', 'adobe pueblo apartments', 'ADOBE is sun-dried clay brick. The desert Southwest has clay and sun, but few trees.', 'ADOBE is brick made of clay dried in the sun. Is this land wet or dry? type wet or dry', 'dry'),
-    LA('h-nw', 'nw', 'wood house with cedar totem poles', 'CEDAR trees grow huge on the rainy Northwest Coast.', CEDAR, 'rainy'),
-    LA('h-gp', 'gp', 'buffalo-skin teepee', 'BUFFALO lived on the Great Plains. A teepee packs up fast to follow the herds.', BUFF, 'grass'),
-    // clothing
-    LA('c-pl', 'pl', 'woven-grass basket hat', 'The clamshell needs an ocean (California), so the grass hat is the Plateau.', 'Two lands are easy to mix up: one made a clamshell necklace, one made this grass hat. Clams need an ocean. Does the Plateau touch the ocean? type y or n', 'n'),
-    LA('c-ci', 'ci', 'clamshell necklace', 'Clams live in the OCEAN. California has a coast, the Plateau does not.', 'Clams live in the ocean. Does this land have an ocean coast? type y or n', 'y'),
-    LA('c-se', 'se', 'turkey-feather ceremonial cape', 'On the study guide, the turkey-feather cape is the one from the Southeast.', 'There are two capes. The cedar-bark cape is from the Northwest Coast, so this one is from the hot, swampy land. Is that land in the north or the south? type north or south', 'south'),
-    LA('c-ew', 'ew', 'deerskin leggings', 'DEER live in forests. Deerskin means Eastern Woodlands.', 'Deer live among trees. Is this land forest or desert? type forest or desert', 'forest'),
-    LA('c-sw', 'sw', 'woven cotton dress', 'Farmers in the desert Southwest grew COTTON and wove it.', 'Cotton was farmed in a hot, dry land. Is that a desert or a swamp? type desert or swamp', 'desert'),
-    LA('c-nw', 'nw', 'waterproof cedar-bark cape', 'CEDAR again, and waterproof for all that rain: Northwest Coast.', CEDAR, 'rainy'),
-    LA('c-gp', 'gp', 'buffalo-hide blanket', 'BUFFALO means Great Plains, every time.', BUFF, 'grass'),
-    // tools
-    LA('t-pl', 'pl', 'wood-handled tool for digging roots', 'Plateau people dug wild ROOTS for food.', 'What did people dig up with this tool to eat? type roots or shells', 'roots'),
+    // first: the three west-side lands he mixed up on 12-06, on the map and by their tools
+    LM('m-ci', 'ci', 'California-Intermountain covers the coast and the dry basin next to it.', 'Is this land north or south of the Northwest Coast? type north or south', 'south'),
+    LM('m-nw', 'nw', 'The Northwest Coast is the thin strip along the Pacific.', 'Is this land on the west side of the map or the east side? type west or east', 'west'),
+    LM('m-pl', 'pl', 'The Plateau is high land between the mountains, away from the ocean.', 'Does this land touch the ocean? type y or n', 'n'),
     LA('t-ci', 'ci', 'grass basket with shells, beads, and feathers', 'SHELLS come from the ocean, so this basket is from California-Intermountain.', 'The clue word is SHELLS. Where do shells come from? type ocean or desert', 'ocean'),
-    LA('t-se', 'se', 'cypress dugout canoe', 'CYPRESS trees grow in Southeast swamps.', 'Cypress trees grow with their roots in water. Is this land swampy or dry? type swampy or dry', 'swampy'),
-    LA('t-ew', 'ew', 'birch-bark canoe', 'BIRCH bark means Eastern Woodlands, a land of lakes and rivers.', 'The clue word is BIRCH, a tree. Is this land thick forest or open desert? type forest or desert', 'forest'),
-    LA('t-sw', 'sw', 'clay pot', 'CLAY is the building block of the Southwest: adobe homes, clay pots.', 'This land made homes AND pots from clay because it had few of these. type trees or rocks', 'trees'),
     LA('t-nw', 'nw', 'cedar-bark fish trap', 'CEDAR bark and rivers full of salmon: Northwest Coast.', CEDAR, 'rainy'),
+    LA('t-pl', 'pl', 'wood-handled tool for digging roots', 'Plateau people dug wild ROOTS for food.', 'What did people dig up with this tool to eat? type roots or shells', 'roots'),
+    // the chickee he missed, then the rest of the tools (not reached in the session)
+    LA('h-se', 'se', 'palm-leaf chickee built on a platform', 'PALM trees grow in the hot Southeast. The platform keeps the floor above swampy ground.', 'Palm trees grow where it is hot, and the platform keeps the floor above wet ground. Is this land swampy or dry? type swampy or dry', 'swampy'),
+    LA('t-se', 'se', 'cypress dugout canoe', 'CYPRESS trees grow in Southeast swamps.', 'Cypress trees grow with their roots in water. Is this land swampy or dry? type swampy or dry', 'swampy'),
+    LA('t-sw', 'sw', 'clay pot', 'CLAY is the building block of the Southwest: adobe homes, clay pots.', 'This land made homes AND pots from clay because it had few of these. type trees or rocks', 'trees'),
+    LA('t-ew', 'ew', 'birch-bark canoe', 'BIRCH bark means Eastern Woodlands, a land of lakes and rivers.', 'The clue word is BIRCH, a tree. Is this land thick forest or open desert? type forest or desert', 'forest'),
     LA('t-gp', 'gp', 'buffalo-hide shield', 'BUFFALO hide means Great Plains.', BUFF, 'grass'),
-    // the map
-    LI('m-pl', 'pl', 'On the map: the inland northwest, between two mountain ranges. Which land?', 'The Plateau is high land between the mountains, away from the ocean.', 'Does this land touch the ocean? type y or n', 'n', true),
-    LI('m-ci', 'ci', 'On the map: south of the Northwest Coast, a long ocean coast plus the dry basin land beside it. Which land?', 'California-Intermountain covers the coast and the dry basin next to it.', 'Is this land north or south of the Northwest Coast? type north or south', 'south', true),
-    LI('m-se', 'se', 'On the map: the bottom right corner, where Florida is today. Which land?', 'The Southeast is the bottom right corner of the map.', 'Florida is hot and wet. Is this land swampy or dry? type swampy or dry', 'swampy', true),
-    LI('m-ew', 'ew', 'On the map: the northeast, around the Great Lakes and across to the Atlantic Ocean. Which land?', 'The Eastern Woodlands cover the northeast and the Great Lakes.', 'Is this land in the east or the west? type east or west', 'east', true),
-    LI('m-sw', 'sw', 'On the map: the desert corner where Arizona and New Mexico are today. Which land?', 'The Southwest is the desert corner.', 'Arizona and New Mexico are hot and dry. Is this land a desert or a swamp? type desert or swamp', 'desert', true),
-    LI('m-nw', 'nw', 'On the map: the thin strip along the Pacific Ocean in the top left. Which land?', 'The Northwest Coast is the thin strip along the Pacific.', 'Is this land on the west side of the map or the east side? type west or east', 'west', true),
-    LI('m-gp', 'gp', 'On the map: the huge middle of the country, from Canada down to Texas. Which land?', 'The Great Plains fill the middle of the map.', 'Is this land in the middle of the country or on a coast? type middle or coast', 'middle', true),
+    // clothing
+    LA('c-ci', 'ci', 'clamshell necklace', 'Clams live in the OCEAN. California has a coast, the Plateau does not.', 'Clams live in the ocean. Does this land have an ocean coast? type y or n', 'y'),
+    LA('c-nw', 'nw', 'waterproof cedar-bark cape', 'CEDAR again, and waterproof for all that rain: Northwest Coast.', CEDAR, 'rainy'),
+    LA('c-pl', 'pl', 'woven-grass basket hat', 'The clamshell needs an ocean (California), so the grass hat is the Plateau.', 'Two lands are easy to mix up: one made a clamshell necklace, one made this grass hat. Clams need an ocean. Does the Plateau touch the ocean? type y or n', 'n'),
+    LA('c-se', 'se', 'turkey-feather ceremonial cape', 'On the study guide, the turkey-feather cape is the one from the Southeast.', 'There are two capes. The cedar-bark cape is from the Northwest Coast, so this one is from the hot, swampy land. Is that land in the north or the south? type north or south', 'south'),
+    LA('c-sw', 'sw', 'woven cotton dress', 'Farmers in the desert Southwest grew COTTON and wove it.', 'Cotton was farmed in a hot, dry land. Is that a desert or a swamp? type desert or swamp', 'desert'),
+    LA('c-ew', 'ew', 'deerskin leggings', 'DEER live in forests. Deerskin means Eastern Woodlands.', 'Deer live among trees. Is this land forest or desert? type forest or desert', 'forest'),
+    LA('c-gp', 'gp', 'buffalo-hide blanket', 'BUFFALO means Great Plains, every time.', BUFF, 'grass'),
+    // the rest of the map
+    LM('m-se', 'se', 'The Southeast is the bottom right corner of the map.', 'Florida is hot and wet. Is this land swampy or dry? type swampy or dry', 'swampy'),
+    LM('m-sw', 'sw', 'The Southwest is the desert corner.', 'Arizona and New Mexico are hot and dry. Is this land a desert or a swamp? type desert or swamp', 'desert'),
+    LM('m-ew', 'ew', 'The Eastern Woodlands cover the northeast and the Great Lakes.', 'Is this land in the east or the west? type east or west', 'east'),
+    LM('m-gp', 'gp', 'The Great Plains fill the middle of the map.', 'Is this land in the middle of the country or on a coast? type middle or coast', 'middle'),
+    // homes (the part he practised most on 12-06)
+    LA('h-ci', 'ci', 'cone-shaped redwood house', 'REDWOOD trees grow in California.', 'The clue word is REDWOOD. In which state do giant redwood trees grow? type california or florida', 'california'),
+    LA('h-nw', 'nw', 'wood house with cedar totem poles', 'CEDAR trees grow huge on the rainy Northwest Coast.', CEDAR, 'rainy'),
+    LA('h-pl', 'pl', 'underground winter house', 'Plateau winters are freezing. A house dug into the earth stays warm.', 'A house dug into the ground stays warm. So were winters in this land freezing or mild? type freezing or mild', 'freezing'),
+    LA('h-sw', 'sw', 'adobe pueblo apartments', 'ADOBE is sun-dried clay brick. The desert Southwest has clay and sun, but few trees.', 'ADOBE is brick made of clay dried in the sun. Is this land wet or dry? type wet or dry', 'dry'),
+    LA('h-ew', 'ew', 'birch-bark wigwam', 'BIRCH trees fill the forests of the Eastern Woodlands.', 'The clue word is BIRCH, a tree. Is this land thick forest or open desert? type forest or desert', 'forest'),
+    LA('h-gp', 'gp', 'buffalo-skin teepee', 'BUFFALO lived on the Great Plains. A teepee packs up fast to follow the herds.', BUFF, 'grass'),
     // extras: the land from its description, with no artifact to lean on
     LI('e-pl', 'pl', 'High land between mountain ranges, far from the ocean. Winters are freezing and people dig wild roots. Which land?', 'That describes the Plateau.', 'Does this land touch the ocean? type y or n', 'n'),
     LI('e-ci', 'ci', 'A long ocean coast with giant redwood trees, plus dry basin land with grasses. Which land?', 'That describes California-Intermountain.', 'In which state do giant redwood trees grow? type california or florida', 'california'),
@@ -608,6 +624,7 @@
         if (g.core) items = corePool(items, idOf);
         var y = leastSeen(items, load().gram, idOf);
         it = { q: y.s, sub: y.sub || g.sub, ans: y.a, mode: g.mode, value: 30, long: true, steps: [y.why], key: idOf(y), k: y.k != null ? y.k : (g.k || 0) };
+        if (y.pic) it.pic = y.pic;
         var gg = gGuide(k, y); it.guide = gg.guide; it.finalPrompt = gg.finalPrompt;
         it.id = 'sch-' + k + '-' + it.key.slice(k.length + 1).replace(/[^a-z0-9]+/gi, '-').toLowerCase();
       }

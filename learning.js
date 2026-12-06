@@ -19,7 +19,8 @@
   cfg.pace = PACE;
   cfg.bossEvery = 3;
   // Until the social studies test (Tue 8 Dec 2026, 3:30 pm): every other stop, so the seven lands come up often enough.
-  if (Date.now() < new Date(2026, 11, 8, 15, 30).getTime()) cfg.bossEvery = 2;
+  // Mudaber 12/6 evening: meet both goals (lands by Tuesday, lessons 6-1 to 6-4), so a boss stop may ask two questions until then.
+  if (Date.now() < new Date(2026, 11, 8, 15, 30).getTime()) { cfg.bossEvery = 2; cfg.bossPerStop = 2; }
   cfg.hootMic = false;          // old hold-to-talk button (replaced by Talk to Hoot below)
   cfg.hootVoice = true;         // 🦉 Ask Hoot: live voice conversation (ElevenLabs agent), on Home and every stop
   cfg.hootVoiceMinPerDay = 10;  // cost guard: total minutes of Hoot calls per day (each call also ends at 2 min)

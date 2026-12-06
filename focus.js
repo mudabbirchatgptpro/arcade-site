@@ -8,9 +8,9 @@
   // after that this file switches itself to the maths-first weights, with the lands as light review.
   var beforeTest = Date.now() < new Date(2026, 11, 8, 15, 30).getTime();
   window.__FOCUS = {
-    version: '2026-12-06a',
+    version: '2026-12-06b',
     updated: '2026-12-06',
-    why: 'Gretchen 12/6: social studies test Tue 12/8 (he has a C), then long division with decimals, lessons 6-1 to 6-4; 84% on the whole-number test.',
+    why: 'Gretchen 12/6: social studies test Tue 12/8 (he has a C), then long division with decimals, lessons 6-1 to 6-4; 84% on the whole-number test. 12/6 session: he swapped Northwest Coast and California-Intermountain on the map and read 5.2 ÷ 8 backwards.',
     weights: beforeTest ? {
       lands: 60,
       'dec-div': 18, 'pow10-div': 5, 'est-div': 5, 'long-div': 6, 'rem-word': 3, 'zeros-div': 1, 'dec-mul': 1,
