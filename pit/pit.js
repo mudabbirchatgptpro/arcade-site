@@ -34,12 +34,13 @@
   var OWED = null; try { OWED = JSON.parse(localStorage.getItem('pa_open_stop') || 'null'); } catch (e) {}
   if (OWED && Date.now() - OWED.at > 3 * 3600000) OWED = null; // a stop left open hours ago (laptop closed) is forgiven
   var FACTS_REQ = 5 + (OWED ? Math.min(8, Math.max(0, 5 - (OWED.right || 0)) + 3) : 0), factsRight = 0, schoolCount = 0, stopStart = Date.now(), fiveAt = null, clockT = null;
-  function done() { return E.fuelMs() >= NEED && factsRight >= FACTS_REQ; }
+  function done() { return SCHOOL_ONLY ? solved >= Q_MIN && (E.fuelMs() >= NEED || solved >= Q_CAP) : E.fuelMs() >= NEED && factsRight >= FACTS_REQ; }
   function markOpen() { try { localStorage.setItem('pa_open_stop', JSON.stringify({ at: Date.now(), right: factsRight, boss: cur && cur.school ? cur.skill : (OWED && OWED.boss) || null })); } catch (e) {} }
   if (OWED && OWED.boss && window.School) { window.School.queue(OWED.boss); }
   function clock() {
     if (loadingPractice || leaving) return;
     var secs = Math.floor((Date.now() - stopStart) / 1000);
+    if (SCHOOL_ONLY) { $('factline').innerHTML = '⚔️ Boss questions <b>' + solved + '</b>' + (solved < Q_MIN ? ' of at least ' + Q_MIN : '') + ' · ' + secs + ' s'; return; }
     $('factline').innerHTML = '🔢 Facts <b>' + Math.min(factsRight, FACTS_REQ) + ' / ' + FACTS_REQ + '</b>' + (fiveAt ? ' · done in ' + Math.round((fiveAt - stopStart) / 1000) + ' s' : ' · ' + secs + ' s');
   }
   var busy = false, finishedFacts = false, gameReady = false, gameStuck = false, leaving = false;
@@ -58,7 +59,7 @@
     $('tankms').textContent = E.fmtFuel(ms);
     $('tankneed').textContent = E.fmtFuel(NEED);
     $('earn').textContent = earned > 0 ? '+' + Math.round(earned / 1000) + ' s' : earned < 0 ? Math.round(earned / 1000) + ' s' : (loadingPractice || E.fuelMs() >= NEED ? '⚡ full' : '');
-    $('rates').textContent = 'fast ⚡+' + E.FUEL.FAST / 1000 + ' · slow +' + E.FUEL.SLOW / 1000;
+    $('rates').textContent = SCHOOL_ONLY ? 'first try +' + Math.round(NEED / (LC.stopMin || 2) / 1000) + ' · help +' + Math.round(NEED / (LC.stopMin || 2) / 2000) : 'fast ⚡+' + E.FUEL.FAST / 1000 + ' · slow +' + E.FUEL.SLOW / 1000;
   }
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -77,6 +78,21 @@
   var LC = window.__LEARN || {};
   var pSchool = window.School ? Math.min(0.85, (LC.bossShare || 0.25) + 0.6 * E.counts().fluent / Math.max(1, E.counts().total)) : 0;
   var BOSS_MAX = LC.bossPerStop || 1;
+  // Mudaber 2026-12-06: learning.js facts = false -> no quick facts (4 × 9). Every card is a school question and the tank
+  // fills only from those: right on the first try fills at least half the tank, after the one guided step half of that,
+  // copied nothing. So two first-try answers end a stop, each miss adds a question, and Q_CAP ends it whatever happens
+  // (the tank is topped up then, so a stuck stop still ends).
+  var SCHOOL_ONLY = LC.facts === false && !!window.School, solved = 0, askedSkills = {}, heavyAsked = false;
+  var TWICE = LC.twicePerStop || {};                                         // skills that may come twice in one stop (the lands before the test)
+  if (SCHOOL_ONLY && E.fuelMs() < 0) E.fuelGive(-E.fuelMs());                // play past empty is not a debt when every question is a school one
+  function payMs(it) { return SCHOOL_ONLY && !it.micro ? Math.max(it.value * 1000, NEED / (LC.stopMin || 2)) : it.value * 1000; }
+  var HEAVY = { 'dec-mul': 1, 'long-div': 1, 'dec-div': 1, 'rem-word': 1 }; // worked on paper: one per stop at most, none at a game start
+  var Q_MIN = (LC.stopMin || 2) + (OWED ? 1 : 0), Q_CAP = Math.max(Q_MIN, LC.stopMax || 4); // a stop he quit costs one more question
+  function avoidNow() { var a = {}, k; for (k in askedSkills) if (askedSkills[k] >= (TWICE[k] ? 2 : 1)) a[k] = 1; if (heavyAsked || flowEasy || !isBreak) for (k in HEAVY) a[k] = 1; return a; }
+  function schoolSolved(delay) { // he reached the right answer on a school question (first try, after the step, or by copying)
+    if (!loadingPractice) { solved++; clock(); }
+    if (done() && !loadingPractice) setTimeout(factsDone, delay); else setTimeout(next, delay);
+  }
   var JUNK_COST = 20000, junkCount = 0, junkTotal = 0, factMs = 0, cardIndex = 0, itemJunked = false, nearTried = false, extraFacts = 0;
   // Flow guard: keep him in flow. After 2 long stops in a row (over 90 s), a quit, or 25 min of play in a session,
   // the next 2 stops are facts only (quick wins), then bosses come back.
@@ -84,9 +100,10 @@
   var nowT = Date.now();
   if (!FLOW || nowT - (FLOW.last || 0) > 15 * 60000) FLOW = { start: nowT, last: nowT, long: 0, easy: 0, longBreakGiven: false };
   FLOW.last = nowT;
-  if (OWED) FLOW.easy = Math.max(FLOW.easy, 1);                                     // just quit a stop: no boss now
+  if (OWED && !SCHOOL_ONLY) FLOW.easy = Math.max(FLOW.easy, 1);                                     // just quit a stop: no boss now
   if (!FLOW.longBreakGiven && nowT - FLOW.start > 25 * 60000) { FLOW.easy = Math.max(FLOW.easy, 2); FLOW.longBreakGiven = true; }
   var flowEasy = FLOW.easy > 0; if (flowEasy) { BOSS_MAX = 0; FLOW.easy--; }
+  if (SCHOOL_ONLY && flowEasy) { Q_MIN = 1; Q_CAP = 1; }                             // flow guard, no facts: one quick question
   // At most one boss in three stops (learning.js bossEvery), so a stop is usually 5 quick facts (about 15 s).
   FLOW.since = (FLOW.since == null ? 2 : FLOW.since); var bossTurn = schoolFirst || FLOW.since >= (LC.bossEvery || 3) - 1;
   function saveFlow() { try { localStorage.setItem('pa_flow', JSON.stringify(FLOW)); } catch (e) {} }
@@ -100,15 +117,16 @@
     $ans.value = '';
     $hint.className = 'hint';
     cardIndex++;
-    if (window.School && (schoolFirst || (loadingPractice ? Math.random() < 0.8 : (schoolCount < BOSS_MAX && bossTurn && cardIndex <= 3 && Math.random() < pSchool)))) {
+    if (window.School && (SCHOOL_ONLY || schoolFirst || (loadingPractice ? Math.random() < 0.8 : (schoolCount < BOSS_MAX && bossTurn && cardIndex <= 3 && Math.random() < pSchool)))) {
       if (!loadingPractice) schoolCount++;
       schoolFirst = false;
-      cur = window.School.next(); cur.school = true;
+      cur = window.School.next(SCHOOL_ONLY && !loadingPractice ? { avoid: avoidNow() } : undefined); cur.school = true;
+      if (SCHOOL_ONLY && !loadingPractice) { askedSkills[cur.skill] = (askedSkills[cur.skill] || 0) + 1; if (HEAVY[cur.skill]) heavyAsked = true; }
       $fact.className = 'fact' + (cur.long || cur.q.length > 22 ? ' long' : cur.q.length > 12 ? ' mid' : '');
       $fact.innerHTML = (cur.pic || '') + esc(cur.q) + (cur.long || cur.mode === 'text' ? '' : ' <span class="eq">=</span>') + (cur.sub ? '<div class="ask">' + esc(cur.sub) + '</div>' : '') +
         (cur.say ? '<div><button id="sayit" class="sayit">🔊 Hear the word</button></div>' : '');
       if (cur.say) sayWord();
-      $hint.textContent = (cur.hint ? cur.hint + ' · ' : '') + (loadingPractice ? '⚔️ Bonus boss while it loads' : '⚔️ Boss · win +' + cur.value + ' s' + (cur.penalty ? ' · lose -' + cur.penalty + ' s' : '')) + ' · Enter';
+      $hint.textContent = (cur.hint ? cur.hint + ' · ' : '') + (loadingPractice ? '⚔️ Bonus boss while it loads' : '⚔️ Boss · win +' + Math.round(payMs(cur) / 1000) + ' s' + (cur.penalty ? ' · lose -' + cur.penalty + ' s' : '')) + ' · Enter';
       setMode(cur.mode);
     } else {
       cur = E.pick(); cur.school = false;
@@ -238,7 +256,7 @@
     // A throwaway answer ("0", a key-mash, an instant guess): costs power, changes nothing, and he stays on this question.
     if (!correct && !loadingPractice && S.isJunk && S.isJunk(cur, raw, ms)) {
       junkCount++; junkTotal++; itemJunked = true;
-      if (junkTotal <= 3) { FACTS_REQ++; clock(); }                   // and one more fact to earn back (power alone never binds)
+      if (junkTotal <= 3) { FACTS_REQ++; if (SCHOOL_ONLY) { Q_MIN++; Q_CAP++; } clock(); } // and one more to earn back (power alone never binds)
       S.record(cur, false, { junk: true, typed: raw, totalMs: ms, surface: surface, gameKey: gameKey });
       gauge(E.fuelGive(-JUNK_COST));
       $card.className = 'card wrong'; busy = false; $ans.value = '';
@@ -248,7 +266,7 @@
         return showGuide();
       }
       $hint.className = 'hint miss';
-      $hint.innerHTML = '🎯 That is a guess, not an answer. Guesses cost ' + JUNK_COST / 1000 + ' s of power and you stay on this one. A real try earns +' + cur.value + ' s.';
+      $hint.innerHTML = '🎯 That is a guess, not an answer. Guesses cost ' + JUNK_COST / 1000 + ' s of power and you stay on this one. A real try earns +' + Math.round(payMs(cur) / 1000) + ' s.';
       $ans.focus(); return;
     }
     junkCount = 0;
@@ -277,15 +295,16 @@
       right++;
       if (itemJunked) { gauge(0); $card.className = 'card right'; }   // after a throwaway, getting it right pays nothing
       else {
-        gauge(E.fuelGive(cur.value * 1000));
+        gauge(E.fuelGive(payMs(cur)));
         $card.className = 'card right';
         if (!cur.micro) {
           // A real boss win: this stop needs only 2 facts, the next stop has no boss, and his streak grows.
-          FACTS_REQ = Math.max(2, Math.min(FACTS_REQ, factsRight + 2)); clock();
+          if (!SCHOOL_ONLY) { FACTS_REQ = Math.max(2, Math.min(FACTS_REQ, factsRight + 2)); clock(); }
           var sk = 0; try { sk = Number(localStorage.getItem('pa_boss_streak') || 0) + 1; localStorage.setItem('pa_boss_streak', String(sk)); localStorage.setItem('pa_boss_free', '1'); } catch (e) {}
-          $hint.className = 'hint'; $hint.innerHTML = '⚔️ Boss beaten! Only ' + FACTS_REQ + ' facts this stop' + (sk >= 2 ? ' · 🔥 Boss streak ' + sk : '');
+          $hint.className = 'hint'; $hint.innerHTML = '⚔️ Boss beaten!' + (SCHOOL_ONLY ? '' : ' Only ' + FACTS_REQ + ' facts this stop') + (sk >= 2 ? ' · 🔥 Boss streak ' + sk : '');
         }
       }
+      if (SCHOOL_ONLY) return schoolSolved(300);
       if (done() && !loadingPractice) setTimeout(factsDone, 300); else setTimeout(next, 300);
       return;
     }
@@ -337,7 +356,7 @@
     if (guide.phase === 'final') {
       var right = S.check(cur, raw);
       if (!right && S.isJunk(cur, raw, 99999 /* time is not the test here */) ) {   // a throwaway here never reveals the answer
-        junkTotal++; itemJunked = true; gauge(E.fuelGive(-JUNK_COST)); if (junkTotal <= 3) { FACTS_REQ++; clock(); }
+        junkTotal++; itemJunked = true; gauge(E.fuelGive(-JUNK_COST)); if (junkTotal <= 3) { FACTS_REQ++; if (SCHOOL_ONLY) { Q_MIN++; Q_CAP++; } clock(); }
         S.record(cur, false, { junk: true, typed: raw, totalMs: 0, surface: surface, gameKey: gameKey });
         guide.i = Math.max(0, guide.total - 1); showGuide();
         $hint.innerHTML = '<div class="gtitle">🎯 That is a guess. Work this step:</div>' + $hint.innerHTML; return;
@@ -345,9 +364,9 @@
       log('learn.guide', { item_id: cur.id, skill: cur.skill, steps: guide.total, steps_right: guide.stepsRight, final_correct: right, typed: raw });
       if (right) {
         guide = null; $card.className = 'card right';
-        var half = itemJunked ? 0 : Math.round((cur.value || 0) / 2) * 1000; if (half) gauge(E.fuelGive(half));
+        var half = itemJunked ? 0 : SCHOOL_ONLY ? Math.round(payMs(cur) / 2) : Math.round((cur.value || 0) / 2) * 1000; if (half) gauge(E.fuelGive(half));
         $hint.className = 'hint'; $hint.innerHTML = '<div class="gtitle">✅ You worked it out.' + (half ? ' +' + half / 1000 + ' s' : '') + '</div>';
-        busy = true; setTimeout(next, 900); return;
+        busy = true; if (SCHOOL_ONLY) schoolSolved(900); else setTimeout(next, 900); return;
       }
       // Still stuck: now show the whole solution, and he types the answer (spelling: twice).
       guide = null; copiesLeft = cur.copies || 1;
@@ -366,7 +385,7 @@
     if (copyMode) {
       var ok = cur.school ? window.School.check(cur, raw) : factOk();
       if (ok && cur.school && --copiesLeft > 0) { $ans.value = ''; $hint.lastChild.textContent = ' one more time to respawn'; $ans.focus(); return; }
-      if (ok) { copyMode = false; busy = true; setTimeout(next, 250); }
+      if (ok) { copyMode = false; busy = true; if (SCHOOL_ONLY && cur.school) schoolSolved(250); else setTimeout(next, 250); }
       else { $ans.value = ''; $ans.focus(); }
       return;
     }
@@ -417,8 +436,9 @@
     clearInterval(clockT);
     try { localStorage.removeItem('pa_open_stop'); } catch (e) {}
     FLOW.since = schoolCount > 0 ? 0 : (FLOW.since || 0) + 1;
+    var topped = SCHOOL_ONLY && E.fuelMs() < NEED ? E.fuelGive(NEED - E.fuelMs()) : 0; if (topped) gauge(topped); // the cap ended the stop
     var dur = Date.now() - stopStart; FLOW.long = dur > 90000 ? FLOW.long + 1 : 0; if (FLOW.long >= 2) { FLOW.easy = 2; FLOW.long = 0; } FLOW.last = Date.now(); saveFlow();
-    log('pit.done', { surface: surface, typed: typed, right: right, facts_right: factsRight, ms_to_five: fiveAt ? fiveAt - stopStart : null, flow_easy: flowEasy, fact_ms: Math.round(factMs), junk: junkTotal, fuel_start_ms: startFuel, fuel_ms: E.fuelMs() });
+    log('pit.done', { surface: surface, typed: typed, right: right, facts_right: factsRight, ms_to_five: fiveAt ? fiveAt - stopStart : null, flow_easy: flowEasy, school_only: SCHOOL_ONLY, school_solved: solved, topped_ms: topped, fact_ms: Math.round(factMs), junk: junkTotal, fuel_start_ms: startFuel, fuel_ms: E.fuelMs() });
     if (isBreak) return leave('break');
     if (gameReady) return leave('ready');
     // Charged but the game is still loading: keep the questions coming (the tank is full, so no fuel).

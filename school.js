@@ -542,7 +542,14 @@
     return best === null ? null : Number(best);
   }
 
-  function chooseSkill() {
+  // A core skill (lands) with every item already right on the first try today has nothing new to ask: it rests until tomorrow.
+  function coreLeft(k) {
+    var g = G[k]; if (!g || !g.core) return true;
+    var gs = load().gram, d = today();
+    return g.items.some(function (z) { return (gs[k + ':' + (z.id || z.s.slice(0, 28))] || {}).rightDay !== d; });
+  }
+  // avoid: skills the stop screen does not want right now (already asked this stop, or paper work when one was just done).
+  function chooseSkill(avoid) {
     var last = load().last, tot = 0, now = Date.now();
     var ws = Object.keys(SKILLS).map(function (k) {
       var F = (root.__FOCUS && root.__FOCUS.weights) || {};
@@ -550,9 +557,12 @@
       if (x.missAt && now - x.missAt < DAY) w *= 1.8;        // missed today: back sooner
       if (dueReview(k) !== null) w *= 1.5;                     // a recall check is due
       if (mastered(k)) w *= 0.25;                              // mastered: light review only
+      if (w && !coreLeft(k)) w = 0;                            // all done today: no repeats
+      if (avoid && avoid[k]) w = 0;
       tot += w; return [k, w];
     });
-    var q = load().nextSkill; if (q && SKILLS[q]) { load().nextSkill = null; save(); return q; } // missed last stop: a fresh one now
+    var q = load().nextSkill; if (q && SKILLS[q] && !(avoid && avoid[q])) { load().nextSkill = null; save(); return q; } // missed last stop: a fresh one now
+    if (!tot && avoid) return chooseSkill(null); // everything is avoided: pick as usual
     var r = Math.random() * tot;
     for (var i = 0; i < ws.length; i++) { r -= ws[i][1]; if (r <= 0) return ws[i][0]; }
     return ws[0][0];
@@ -607,8 +617,8 @@
     return it;
   }
 
-  function next() {
-    var k = chooseSkill(), x = st(k), def = SKILLS[k], it;
+  function next(opts) {
+    var k = chooseSkill(opts && opts.avoid), x = st(k), def = SKILLS[k], it;
     if (k === 'spell') { it = spellItem(); it.skill = k; it.lvlIndex = 0; it.lvlCount = 1; }
     else {
       var rv = dueReview(k), review = rv !== null && Math.random() < 0.6;

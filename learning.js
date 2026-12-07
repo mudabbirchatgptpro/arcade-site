@@ -7,6 +7,8 @@
  *   bossShare         chance a stop includes a boss (school) question, rising to 0.85 as facts get fluent
  *   bossPerStop       most boss questions in one stop
  *   bossEvery         a boss question can come every Nth stop (3 = one stop in three)
+ *   facts             false = no quick facts (4 × 9) at stops: every question is a school (boss) question
+ *   stopMin, stopMax  with facts off: the fewest and the most school questions one stop asks
  */
 (function () {
   var PACE = 2; // ← the dial (2026-11-22: Mudaber asked for more challenge)
@@ -21,6 +23,15 @@
   // Until the social studies test (Tue 8 Dec 2026, 3:30 pm): every other stop, so the seven lands come up often enough.
   // Mudaber 12/6 evening: meet both goals (lands by Tuesday, lessons 6-1 to 6-4), so a boss stop may ask two questions until then.
   if (Date.now() < new Date(2026, 11, 8, 15, 30).getTime()) { cfg.bossEvery = 2; cfg.bossPerStop = 2; }
+  // Mudaber 12/6 night: drop the easy mental maths. Every stop question is a school question (the lands until the test,
+  // lessons 6-1 to 6-4, grammar, spelling, earlier maths), pitched hard, measured quickly, not drilled.
+  // This replaces Gretchen's 11/22 rule of 5 quick facts at every stop; facts = true brings it back.
+  cfg.facts = false;
+  cfg.stopMin = 2;      // school questions he must finish at each stop (a stop he quit costs one more)
+  cfg.stopMax = 4;      // the most one stop asks, however many he misses
+  cfg.twicePerStop = Date.now() < new Date(2026, 11, 8, 15, 30).getTime() ? { lands: 1 } : {}; // any other skill comes once per stop at most
+  cfg.stepUp = 2;       // two right in a row moves him up a level
+  cfg.minLevel = 2;     // a skill he has not met yet starts at its third level (maths: lesson 6-4 size; grammar: the hardest)
   cfg.hootMic = false;          // old hold-to-talk button (replaced by Talk to Hoot below)
   cfg.hootVoice = true;         // 🦉 Ask Hoot: live voice conversation (ElevenLabs agent), on Home and every stop
   cfg.hootVoiceMinPerDay = 10;  // cost guard: total minutes of Hoot calls per day (each call also ends at 2 min)

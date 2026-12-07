@@ -569,6 +569,7 @@ function loadHub(playerId) {
   // Stop the fuel clock only when the shell confirms no game is running (Home can get stray events during play).
   ['pointermove'].forEach(function(ev){window.addEventListener(ev,function(){ try{ if(!JSON.parse(localStorage.getItem('pa_fuel_v1')||'{}').playingSince) return; var sh=window.arcadeShell; if(sh&&sh.isGameActive){ Promise.resolve(sh.isGameActive()).then(function(a){ if(!a) tank(); }).catch(function(){}); } else tank(); }catch(e){} },true);});
   var c=E.counts(); document.getElementById('rc-facts').textContent='🔓 '+c.fluent+' / '+c.total+' facts unlocked'+(c.tier>1?' · Tier '+c.tier:'')+(c.gold?' · 🏆 '+c.gold+' mastered':'')+'. The more you unlock, the faster you get back in.';
+  if((window.__LEARN||{}).facts===false){ document.getElementById('rc-sub').textContent='Your power drains as you play. Boss questions charge it back. Right on the first try charges the most.'; document.getElementById('rc-facts').textContent=''; }
   // Hoot Lite: one line on the first Home visit of the day, a clip when a square turns gold.
   var H=window.HootLite; if(!H) return;
   H.setState({surface:'home',item:null});
@@ -582,7 +583,7 @@ function loadHub(playerId) {
     var f0=E.byId(fresh[0]);
     H.say(fresh.length===1?'New gold: '+f0.q+'. Fast on three days.':fresh.length+' new gold squares, '+f0.q+' first.',{clip:true,trigger:'gold'});
   } else {
-    try{var k='pa_hoot_greet', d=E.today(); if(E.fuelMs()<E.FUEL.CHUNK && localStorage.getItem(k)!==d){ if(H.say("Pro tip: fast answers charge double.",{trigger:'greet'})) localStorage.setItem(k,d);} }catch(e){}
+    try{var k='pa_hoot_greet', d=E.today(); if((window.__LEARN||{}).facts!==false && E.fuelMs()<E.FUEL.CHUNK && localStorage.getItem(k)!==d){ if(H.say("Pro tip: fast answers charge double.",{trigger:'greet'})) localStorage.setItem(k,d);} }catch(e){}
   }
 })();
 </script>
