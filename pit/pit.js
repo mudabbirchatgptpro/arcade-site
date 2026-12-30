@@ -37,11 +37,11 @@
   function done() { return SCHOOL_ONLY ? solved >= Q_MIN && (E.fuelMs() >= NEED || solved >= Q_CAP) : E.fuelMs() >= NEED && factsRight >= FACTS_REQ; }
   function markOpen() { try { localStorage.setItem('pa_open_stop', JSON.stringify({ at: Date.now(), right: factsRight, boss: cur && cur.school ? cur.skill : (OWED && OWED.boss) || null })); } catch (e) {} }
   if (OWED && OWED.boss && window.School) { window.School.queue(OWED.boss); }
-  var gain = 0; // how much this stop raised Test ready
+  var gain = 0; // how many more facts he has right after this stop
   function clock() {
     if (loadingPractice || leaving) return;
     var secs = Math.floor((Date.now() - stopStart) / 1000);
-    if (SCHOOL_ONLY && window.Match && window.Match.on()) { var rd = window.Match.ready(); $('factline').innerHTML = '🏆 Test ready <b>' + rd.pct + '%</b>' + (gain > 0 ? ' <b>▲' + gain + '</b>' : '') + ' · mastered <b>' + rd.mastered + '</b> of ' + rd.of; return; }
+    if (SCHOOL_ONLY && window.Match && window.Match.on()) { var rd = window.Match.ready(); $('factline').innerHTML = (rd.step < rd.steps ? '🎯 Mission <b>' + (rd.step + 1) + '</b> of ' + rd.steps + ' · ' : '🏆 ') + 'got right <b>' + rd.known + '</b> of ' + rd.of + (gain > 0 ? ' <b>▲' + gain + '</b>' : '') + (rd.mastered ? ' · locked in <b>' + rd.mastered + '</b>' : ''); return; }
     if (SCHOOL_ONLY) { $('factline').innerHTML = '⚔️ Boss questions <b>' + solved + '</b>' + (solved < Q_MIN ? ' of at least ' + Q_MIN : '') + ' · ' + secs + ' s'; return; }
     $('factline').innerHTML = '🔢 Facts <b>' + Math.min(factsRight, FACTS_REQ) + ' / ' + FACTS_REQ + '</b>' + (fiveAt ? ' · done in ' + Math.round((fiveAt - stopStart) / 1000) + ' s' : ' · ' + secs + ' s');
   }
@@ -150,7 +150,7 @@
   // Matching boards (match.js): one board is the whole stop. Right on the first try fills the tank; after a miss he redoes
   // the board and factsDone tops the tank up. Each artifact is recorded once, from the first try.
   function nextBoard() {
-    var bonus = loadingPractice, t0 = performance.now(), board = window.Match.pick(bonus || flowEasy);
+    var bonus = loadingPractice, t0 = performance.now(), rd0 = window.Match.ready(), board = window.Match.pick(bonus || (flowEasy && rd0.step >= rd0.steps)); // no short boards during the first session
     cur = { school: true, skill: 'lands', q: board.title, sub: 'Each one is used only once. On the left: ' + board.rows.map(function (r) { return r.left; }).join('; '), ans: '', mode: 'text', steps: [], id: 'match-' + board.id };
     window.__pitCur = cur; shownAt = t0;
     $card.className = 'card match'; $fact.className = 'fact';
@@ -161,15 +161,16 @@
       first: function (rows, bad) {
         if (bonus) return;
         var ms = Math.round((performance.now() - t0) / rows.length);
-        var was = window.Match.ready().pct, got = {}; rows.forEach(function (r) { got[r.id] = r.got; });
+        var got = {}; rows.forEach(function (r) { got[r.id] = r.got; });
         window.Match.save(board, bad, got); var now = window.Match.ready();
-        gain = now.pct - was; clock();
+        gain = now.known - rd0.known; clock();
         rows.forEach(function (r) {
           typed++; if (r.ok) right++;
+          if (board.id === 'clue') return; // teaches, does not score
           window.School.record({ skill: 'lands', key: 'lands:' + r.id, id: 'sch-lands-' + r.id, q: board.title + ': ' + r.left, ans: r.right, level: 1, lvlIndex: 0, lvlCount: 1 }, r.ok, { typed: r.got, totalMs: ms, surface: surface, gameKey: gameKey });
           if (ov && ov.recordAttempt) ov.recordAttempt({ deviceLocalKey: player, attemptId: uuid(), overrideId: null, questionId: 'sch-lands-' + r.id, correct: r.ok, gameKey: gameKey }).catch(function () {});
         });
-        log('learn.match', { board: board.id, right: rows.length - bad.length, of: rows.length, missed: bad, total_ms: Math.round(performance.now() - t0), ready: now.pct, mastered: now.mastered, weak: now.weak });
+        log('learn.match', { board: board.id, right: rows.length - bad.length, of: rows.length, missed: bad, total_ms: Math.round(performance.now() - t0), ready: now.pct, known: now.known, step: now.step, mastered: now.mastered, weak: now.weak });
         $card.classList.add(bad.length ? 'wrong' : 'right');
         if (!bad.length) gauge(E.fuelGive(NEED));
       },

@@ -5,7 +5,11 @@
  *   step 1 the study guide name -> land    step 2 harder wording -> land    step 3 name -> WHY (what that land was like)
  *   MASTERED = right again on a later day. (Map has 1 step, words have 2: word -> meaning, then example -> word.)
  * Right: up a step, back after 3 stops, then 8, then the next day. Miss: down a step, back at the next stop, and it needs two
- * right answers to climb again. First each page is seen once to find what he knows; then every board is built from what is weakest.
+ * right answers to climb again.
+ * THE FIRST SESSION (PLAN, 9 to 15 boards, most important first): the artifact matching question; the CLUE that joins each
+ * artifact to its land; the hardest words; the other 14 artifacts; then the easier parts (resources, map); then the first
+ * question again. A repair board follows any miss.
+ * After that every board is built from what is weakest.
  * From the day before the test everything not yet right since then is due once more. Nothing due: a short 3-row review.
  * Test: node scripts/sim-match.js
  * Answers: the test key puts deerskin leggings in the Southeast, so (each land once) the turkey-feather cape is Eastern Woodlands.
@@ -62,6 +66,12 @@
     sawgrass: ['sharp plant that cuts bare legs', 'the reason Seminoles wore deer-hide leggings', 'Leggings were for sharp sawgrass, not for warmth. Florida is hot.'],
     bison: ['another name for buffalo', 'the most important animal on the Great Plains', 'Bison and buffalo are the same animal here.'],
     wigwam: ['home of small trees and birch bark', 'bend young trees into a frame, cover with bark or mats', 'Small trees plus bark or mats: Eastern Woodlands.'] };
+  // The first session, most important first. test = artifact matching in test wording (left side), with each one's clue.
+  var PLAN = ['test', 'clue', 'words', 'art1', 'words2', 'art2', 'r', 'm', 'again'];
+  var TEST = { 'c-se': ['deerskin leggings', 'sharp sawgrass'], 'h-ew': ['wigwam', 'birch forests'], 'h-gp': ['tepee', 'buffalo herds'], 't-pl': ['digging stick', 'wild roots'],
+    't-sw': ['clay pot', 'dry land, lots of clay'], 't-ci': ['basket made from grasses, roots, and branches', 'grasses and beach shells'], 'h-nw': ['wooden house with totem poles', 'giant cedar trees'] };
+  var ART1 = ['c-nw', 'c-pl', 'c-ci', 'c-sw', 'c-gp', 'c-ew', 'h-se'], ART2 = ['t-nw', 'h-pl', 'h-ci', 'h-sw', 't-gp', 't-ew', 't-se'];
+  var W1 = ['pueblo', 'sawgrass', 'mesa', 'adobe', 'wigwam', 'artifact', 'nomadic'], W2 = ['culture', 'gorge', 'bison', 'pueblo', 'sawgrass', 'mesa', 'nomadic'];
   var MAP = { // outline (same as school.js), where the letter goes, fix
     nw: ['95,60 150,60 152,120 155,205 150,238 108,245 98,215 88,160 88,110', 122, 160, 'The thin strip on the Pacific, at the top.'],
     pl: ['150,60 290,60 285,140 265,205 155,205 152,120', 215, 145, 'Next to the Northwest Coast, but no ocean.'],
@@ -107,10 +117,14 @@
       o.map(function (r, i) { return '<text x="' + MAP[r][1] + '" y="' + MAP[r][2] + '">' + 'ABCDEFG'[i] + '</text>'; }).join('') + '</svg>';
     return { id: 'm', title: 'Match each LETTER on the map to its land', pic: pic, rows: o.map(function (r, i) { return row('m-' + r, 1, 'ABCDEFG'[i]); }), keep: true };
   }
-  function page(p) {
-    if (p === 'm') return mapBoard();
-    if (p === 'w') return { id: 'w', title: 'Match each WORD to its meaning', rows: Object.keys(WORDS).map(function (w) { return 'w-' + w; }).sort(function (a, b) { return st(load(), a).seen - st(load(), b).seen; }).slice(0, 7).map(function (i) { return row(i, 1); }) };
-    return { id: p, title: PAGES[p].t, rows: LANDS.map(function (r) { return row(p + '-' + r, 1); }) };
+  function planBoard(p) {
+    var b = p === 'm' ? mapBoard() : p === 'r' ? { title: PAGES.r.t, rows: LANDS.map(function (r) { return row('r-' + r, 1); }) } :
+      p === 'words' ? { title: 'Match each WORD to its meaning', rows: W1.map(function (w) { return row('w-' + w, 1); }) } :
+      p === 'words2' ? { title: 'Match each EXAMPLE to its word', rows: W2.map(function (w) { return row('w-' + w, 2); }) } :
+      p === 'art1' || p === 'art2' ? { title: 'Match each ARTIFACT to its land', rows: (p === 'art1' ? ART1 : ART2).map(function (i) { return row(i, 1); }) } :
+      p === 'clue' ? { title: 'Every artifact has a CLUE. Match them', rows: Object.keys(TEST).map(function (i) { return { id: i, form: 0, left: TEST[i][0], right: TEST[i][1] + ' = ' + L[ALL[i].r], why: PAGES[ALL[i].p].i[ALL[i].r][2] }; }) } :
+      { title: p === 'test' ? 'TEST QUESTION: match each artifact to its land' : 'Same TEST QUESTION. Beat your first score', rows: Object.keys(TEST).map(function (i) { var x = row(i, 1); x.left = TEST[i][0]; return x; }) };
+    b.id = p; b.plan = true; return b;
   }
   // One fact per land, the neediest that this kind of board can teach. why = step 3.
   function landBoard(s, why) {
@@ -130,9 +144,10 @@
     var s = load(), sum = function (ids) { return ids.reduce(function (t, i) { return t + need(s, i); }, 0); };
     var seen = IDS.filter(function (i) { return st(s, i).seen; }), of = function (k, f) { return seen.filter(function (i) { return ALL[i].k === k && (!f || f(st(s, i))); }); };
     if (small) return short(s, seen);
+    if ((s.step || 0) <= PLAN.indexOf('words2')) seen = seen.filter(function (i) { return ALL[i].k !== 'word'; }); // missed words come back on words2
     var fix = seen.some(function (i) { return st(s, i).bad && need(s, i); });
-    var next = PATH.filter(function (p) { return IDS.some(function (i) { return ALL[i].p === p && !st(s, i).seen; }); })[0];
-    if (next && !(fix && s.last !== 'fix')) return page(next);                     // find out what he knows, with repairs in between
+    var next = PLAN[s.step || 0];
+    if (next && (next === 'clue' || next === 'm' || !fix || s.last === 'fix')) return planBoard(next); // clues straight after the test question; 15 boards at most
     var late = seen.filter(function (i) { return st(s, i).bad && s.n - st(s, i).stop >= 3; }).sort(function (a, b) { return st(s, a).stop - st(s, b).stop; })[0];
     if (late) return ALL[late].k === 'map' ? mapBoard() : ALL[late].k === 'word' ? wordBoard(s) : landBoard(s, st(s, late).lv >= 2); // no miss waits long
     var opts = [[sum(of('land', function (x) { return x.lv < 2; })), function () { return landBoard(s, false); }], [sum(of('land', function (x) { return x.lv >= 2; })), function () { return landBoard(s, true); }],
@@ -147,10 +162,12 @@
   // First try only. Moves each fact on its ladder and books when it comes back.
   function save(board, wrongIds, got) {
     var s = load(), d = day(); s.n++;
-    s.last = PATH.indexOf(board.id) < 0 ? 'fix' : 'page';
+    s.last = board.plan ? 'page' : 'fix';
+    if (board.plan) s.step = (s.step || 0) + (board.id === 'test' && !wrongIds.length ? 2 : 1); // all right cold: no need for the clues
     board.rows.forEach(function (r) {
       var x = s.f[r.id] = st(s, r.id), top = ALL[r.id].top, ok = wrongIds.indexOf(r.id) < 0; x.seen++;
       s.log.push([Date.now(), r.id, r.form, ok ? 1 : 0, ok ? '' : (got || {})[r.id] || '']);
+      if (!r.form) return;                                                        // the clue board teaches, it does not score
       if (!ok) { x.miss = (x.miss || 0) + 1; x.lv = Math.max(0, x.lv - 1); x.bad = 2; x.m = 0; x.stop = s.n; x.day = 0; return; }
       x.okDay = d;
       if (x.bad) { x.bad--; if (x.bad) { x.stop = s.n + 1; return; } }              // a miss must come right twice
@@ -160,11 +177,11 @@
     });
     s.log = s.log.slice(-600); put(s);
   }
-  // 0-100: steps climbed plus "right on a later day", over everything on the test.
+  // pct: steps climbed plus "right on a later day", over everything on the test. known: right the last time it was asked.
   function ready() {
-    var s = load(), a = 0, b = 0, m = 0, weak = [];
-    IDS.forEach(function (i) { var x = st(s, i), t = ALL[i].top; a += x.lv + (x.m ? 1 : 0); b += t + 1; if (x.m) m++; if (x.bad) weak.push(i); });
-    return { pct: Math.floor(100 * a / b), mastered: m, of: IDS.length, weak: weak, stops: s.n };
+    var s = load(), a = 0, b = 0, m = 0, k = 0, weak = [];
+    IDS.forEach(function (i) { var x = st(s, i), t = ALL[i].top; a += x.lv + (x.m ? 1 : 0); b += t + 1; if (x.m) m++; if (x.seen && x.bad !== 2) k++; if (x.bad) weak.push(i); });
+    return { pct: Math.floor(100 * a / b), mastered: m, known: k, step: s.step || 0, steps: PLAN.length, of: IDS.length, weak: weak, stops: s.n };
   }
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
 

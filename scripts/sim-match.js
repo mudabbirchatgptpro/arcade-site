@@ -8,7 +8,7 @@ function run(name, know, learn, stopsPerDay, seed) {
   const box = {}, ls = { getItem: k => box[k] || null, setItem: (k, v) => { box[k] = v; } }, g = {};
   new Function('window', 'localStorage', 'Date', 'Math', code)(g, ls, D, M); const T = g.Match;
   const p = {}, asked = {}, days = []; Object.keys(T._all).forEach(i => { p[i] = know(i); asked[i] = 0; });
-  const missed = {};
+  const missed = {}; let plan = 0, first = null, again = null, sess = 0, know1 = 0;
   for (let d = 0; d < 7; d++) {
     const n = d === 6 ? 4 : stopsPerDay; // test morning is short
     for (let k = 0; k < n; k++) {
@@ -17,10 +17,15 @@ function run(name, know, learn, stopsPerDay, seed) {
       ok(b.rows.length === 7 || b.id === 'short', b.id + ' has ' + b.rows.length); ok(b.rows.every(x => x.left && x.right && x.why), 'empty text ' + b.id);
       const w = []; b.rows.forEach(x => { asked[x.id]++; const pr = p[x.id] >= 1 ? 1 : Math.max(0, p[x.id] - (x.form - 1) * 0.12); if (rnd() > pr) w.push(x.id); if (p[x.id] < 1) p[x.id] = Math.min(0.98, p[x.id] + (w.includes(x.id) ? learn : learn / 3)); });
       const t = T._load().n; Object.keys(missed).forEach(i => { if (b.rows.some(x => x.id === i)) delete missed[i]; else if (learn && t - missed[i] > 6) { ok(false, name + ' miss not back in 6 stops: ' + i); delete missed[i]; } });
-      T.save(b, w); w.forEach(i => { missed[i] = t; }); now += 4 * 60000;
+      if (b.id === 'test') { first = 7 - w.length; ok(T._load().n === 0, 'the test question is not first'); }
+      if (b.id === 'again') { again = 7 - w.length; plan = T._load().n + 1; }
+      if (b.id === 'clue') ok(first < 7, 'clues shown to someone who had them all right');
+      T.save(b, w); if (T._load().n === 15) { sess = T.ready().known; know1 = Object.keys(T._all).filter(i => T._load().f[i]).length; } w.forEach(i => { missed[i] = t; }); now += 4 * 60000;
     }
     days.push(T.ready().pct + '%'); const x = new R(now); now = new R(x.getFullYear(), x.getMonth(), x.getDate() + 1, d === 5 ? 7 : 15).getTime();
   }
+  ok(plan >= 8 && plan <= 15, name + ' first session took ' + plan + ' boards'); if (stopsPerDay >= 15) ok(know1 === 45, 'not everything seen in the first session: ' + know1);
+  console.log('   first session:', plan, 'boards | test question', first + '/7 ->', again + '/7 | right on last try after 15 boards:', sess + '/45');
   const ids = Object.keys(p), avg = a => (a.reduce((x, y) => x + y, 0) / a.length).toFixed(1), rd = T.ready();
   const weak = ids.filter(i => know(i) < 0.5), strong = ids.filter(i => know(i) >= 0.5);
   console.log(name.padEnd(26), 'ready by day', days.join(' '), '| mastered', rd.mastered + '/' + rd.of, '| times asked: weak', weak.length ? avg(weak.map(i => asked[i])) : '-', 'strong', strong.length ? avg(strong.map(i => asked[i])) : '-');
@@ -28,10 +33,10 @@ function run(name, know, learn, stopsPerDay, seed) {
   const lg = T._load().log, wt = []; lg.forEach((e, k) => { if (!e[3]) { const nx = lg.slice(k + 1).find(f => f[1] === e[1]); if (nx) wt.push(nx[0] - e[0]); } });
   return { rd, asked, weak, strong, avg };
 }
-const hard = i => /^(c|t)-|w-(pueblo|sawgrass|mesa)/.test(i) ? 0.3 : 0.9; // artifacts weak, map and resources strong
+const hard = i => i === 't-pl' ? 0.9 : /^(h|c|t)-|w-(pueblo|sawgrass|mesa)/.test(i) ? 0.25 : 0.9; // artifacts weak, map and resources strong
 for (const s of [7, 77, 777]) {
-  const a = run('weak on artifacts, 12/day', hard, 0.25, 12, s); ok(+a.avg(a.weak.map(i => a.asked[i])) > +a.avg(a.strong.map(i => a.asked[i])), 'weak facts not asked more');
-  run('weak on artifacts, 6/day', hard, 0.25, 6, s);
+  const a = run('weak on artifacts, 15/day', hard, 0.25, 15, s); ok(+a.avg(a.weak.map(i => a.asked[i])) > +a.avg(a.strong.map(i => a.asked[i])), 'weak facts not asked more');
+  run('weak on artifacts, 8/day', hard, 0.25, 8, s);
   const c = run('knows it all, 12/day', () => 1, 0, 12, s); ok(c.rd.mastered >= 43, 'perfect student not mastered: ' + c.rd.mastered);
   const z = run('guesses, never learns', () => 0.15, 0, 12, s); ok(z.rd.pct < 15, 'guessing looks ready: ' + z.rd.pct);
 }
