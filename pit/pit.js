@@ -59,7 +59,7 @@
     $('tankms').textContent = E.fmtFuel(ms);
     $('tankneed').textContent = E.fmtFuel(NEED);
     $('earn').textContent = earned > 0 ? '+' + Math.round(earned / 1000) + ' s' : earned < 0 ? Math.round(earned / 1000) + ' s' : (loadingPractice || E.fuelMs() >= NEED ? '⚡ full' : '');
-    $('rates').textContent = SCHOOL_ONLY ? 'first try +' + Math.round(NEED / (LC.stopMin || 2) / 1000) + ' · help +' + Math.round(NEED / (LC.stopMin || 2) / 2000) : 'fast ⚡+' + E.FUEL.FAST / 1000 + ' · slow +' + E.FUEL.SLOW / 1000;
+    $('rates').textContent = window.Match && window.Match.on() ? '' : SCHOOL_ONLY ? 'first try +' + Math.round(NEED / (LC.stopMin || 2) / 1000) + ' · help +' + Math.round(NEED / (LC.stopMin || 2) / 2000) : 'fast ⚡+' + E.FUEL.FAST / 1000 + ' · slow +' + E.FUEL.SLOW / 1000;
   }
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -117,6 +117,7 @@
     $ans.value = '';
     $hint.className = 'hint';
     cardIndex++;
+    if (SCHOOL_ONLY && window.Match && window.Match.on()) return nextBoard();
     if (window.School && (SCHOOL_ONLY || schoolFirst || (loadingPractice ? Math.random() < 0.8 : (schoolCount < BOSS_MAX && bossTurn && cardIndex <= 3 && Math.random() < pSchool)))) {
       if (!loadingPractice) schoolCount++;
       schoolFirst = false;
@@ -143,6 +144,34 @@
     $ans.focus();
   }
 
+
+  // Matching boards (match.js): one board is the whole stop. Right on the first try fills the tank; after a miss he redoes
+  // the board and factsDone tops the tank up. Each artifact is recorded once, from the first try.
+  function nextBoard() {
+    var bonus = loadingPractice, t0 = performance.now(), board = window.Match.pick(bonus || flowEasy);
+    cur = { school: true, skill: 'lands', q: board.title, sub: 'Each one is used only once. On the left: ' + board.rows.map(function (r) { return r.left; }).join('; '), ans: '', mode: 'text', steps: [], id: 'match-' + board.id };
+    window.__pitCur = cur; shownAt = t0;
+    $card.className = 'card match'; $fact.className = 'fact';
+    $hint.textContent = bonus ? '⚔️ Bonus while it loads' : '⚔️ All right on the first try = full power';
+    hootReset(); if (window.HootVoice) window.HootVoice.screen();
+    if (!bonus) { schoolCount++; markOpen(); }
+    window.Match.play($fact, board, {
+      first: function (rows, bad) {
+        if (bonus) return;
+        var ms = Math.round((performance.now() - t0) / rows.length);
+        window.Match.save(board, bad);
+        rows.forEach(function (r) {
+          typed++; if (r.ok) right++;
+          window.School.record({ skill: 'lands', key: 'lands:' + r.id, id: 'sch-lands-' + r.id, q: board.title + ': ' + r.left, ans: r.right, level: 1, lvlIndex: 0, lvlCount: 1 }, r.ok, { typed: r.got, totalMs: ms, surface: surface, gameKey: gameKey });
+          if (ov && ov.recordAttempt) ov.recordAttempt({ deviceLocalKey: player, attemptId: uuid(), overrideId: null, questionId: 'sch-lands-' + r.id, correct: r.ok, gameKey: gameKey }).catch(function () {});
+        });
+        log('learn.match', { board: board.id, right: rows.length - bad.length, of: rows.length, missed: bad, total_ms: Math.round(performance.now() - t0) });
+        $card.classList.add(bad.length ? 'wrong' : 'right');
+        if (!bad.length) gauge(E.fuelGive(NEED));
+      },
+      done: function () { if (leaving) return; if (bonus) return next(); solved++; clock(); factsDone(); },
+    });
+  }
 
   // ── Ask Hoot: when he is confused on a boss question. The idea in plain words straight away, then Hoot (AI)
   // explains in kid words and reads it aloud; he can type follow-ups (mic only if learning.js allows it).

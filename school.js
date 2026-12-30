@@ -337,9 +337,9 @@
     LA('c-ci', 'ci', 'clamshell necklace', 'Clams live in the OCEAN. California has a coast, the Plateau does not.', 'Clams live in the ocean. Does this land have an ocean coast? type y or n', 'y'),
     LA('c-nw', 'nw', 'waterproof cedar-bark cape', 'CEDAR again, and waterproof for all that rain: Northwest Coast.', CEDAR, 'rainy'),
     LA('c-pl', 'pl', 'woven-grass basket hat', 'The clamshell needs an ocean (California), so the grass hat is the Plateau.', 'Two lands are easy to mix up: one made a clamshell necklace, one made this grass hat. Clams need an ocean. Does the Plateau touch the ocean? type y or n', 'n'),
-    LA('c-se', 'se', 'turkey-feather ceremonial cape', 'On the study guide, the turkey-feather cape is the one from the Southeast.', 'There are two capes. The cedar-bark cape is from the Northwest Coast, so this one is from the hot, swampy land. Is that land in the north or the south? type north or south', 'south'),
+    LA('c-se', 'se', 'deerskin leggings', 'Seminoles in southern Florida wore deer-hide leggings to protect their legs from sharp SAWGRASS.', 'These leggings protected legs from sharp sawgrass in Florida. Is Florida in the north or the south? type north or south', 'south'),
     LA('c-sw', 'sw', 'woven cotton dress', 'Farmers in the desert Southwest grew COTTON and wove it.', 'Cotton was farmed in a hot, dry land. Is that a desert or a swamp? type desert or swamp', 'desert'),
-    LA('c-ew', 'ew', 'deerskin leggings', 'DEER live in forests. Deerskin means Eastern Woodlands.', 'Deer live among trees. Is this land forest or desert? type forest or desert', 'forest'),
+    LA('c-ew', 'ew', 'turkey-feather ceremonial cape', 'Wild TURKEYS live in the forests of the Eastern Woodlands.', 'Wild turkeys live among trees. Is this land forest or desert? type forest or desert', 'forest'),
     LA('c-gp', 'gp', 'buffalo-hide blanket', 'BUFFALO means Great Plains, every time.', BUFF, 'grass'),
     // the rest of the map
     LM('m-se', 'se', 'The Southeast is the bottom right corner of the map.', 'Florida is hot and wet. Is this land swampy or dry? type swampy or dry', 'swampy'),

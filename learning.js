@@ -35,5 +35,9 @@
   cfg.hootMic = false;          // old hold-to-talk button (replaced by Talk to Hoot below)
   cfg.hootVoice = true;         // 🦉 Ask Hoot: live voice conversation (ElevenLabs agent), on Home and every stop
   cfg.hootVoiceMinPerDay = 10;  // cost guard: total minutes of Hoot calls per day (each call also ends at 2 min)
+  // 2026-12-30: until the social studies test (Tue 5 Jan 2027, 3:30 pm) every stop is ONE matching board (match.js) from the
+  // study guide: 7 homes, 7 clothing, 7 tools. Then the stops go back to the school questions above by themselves.
+  cfg.match = Date.now() < new Date(2027, 0, 5, 15, 30).getTime();
+  if (cfg.match) { cfg.stopMin = 1; cfg.stopMax = 1; }
   window.__LEARN = cfg;
 })();
