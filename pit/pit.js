@@ -152,6 +152,10 @@
   function nextBoard() {
     var bonus = loadingPractice, t0 = performance.now(), rd0 = window.Match.ready(), board = window.Match.pick(bonus || (flowEasy && rd0.step >= rd0.steps)); // no short boards during the first session
     cur = { school: true, skill: 'lands', q: board.title, sub: 'Each one is used only once. On the left: ' + board.rows.map(function (r) { return r.left; }).join('; '), ans: '', mode: 'text', steps: [], id: 'match-' + board.id };
+    var kind = board.rows[0].id.charAt(0), isMap = kind === 'm';
+    cur.gloss = kind === 'w' ? 'Do the words you know first. For the others ask: is it LAND, a BUILDING, a PLANT, an ANIMAL, or a way of living?' :
+      isMap ? 'Start with the lands that touch an ocean. Then fill in the middle.' : GLOSS.lands;
+    cur.notes = board.rows.map(function (r) { return (isMap ? r.right : r.left) + ': ' + r.why + (isMap ? ' (letter ' + r.left + ')' : ' (answer: ' + r.right + ')'); }).join(' | ');
     window.__pitCur = cur; shownAt = t0;
     $card.className = 'card match'; $fact.className = 'fact';
     $hint.textContent = bonus ? '⚔️ Bonus while it loads' : '⚔️ All right on the first try = full power';
@@ -160,6 +164,7 @@
     window.Match.play($fact, board, {
       first: function (rows, bad) {
         if (bonus) return;
+        cur.tried = true;                                                        // after the first check Hoot may explain the answers
         var ms = Math.round((performance.now() - t0) / rows.length);
         var got = {}; rows.forEach(function (r) { got[r.id] = r.got; });
         window.Match.save(board, bad, got); var now = window.Match.ready();
@@ -201,10 +206,18 @@
     'rem-word': 'After dividing, decide what the leftover means: does it need one more (round up), get dropped, or IS it the answer?',
   };
   var hootMsgs = [], $hb = $('hootbox'), $hbsay = $('hbsay');
-  function hootReset() { hootMsgs = []; $hb.style.display = 'none'; var sc = cur && cur.school && cur.skill !== 'spell'; $('askhoot').style.display = sc ? 'inline-block' : 'none'; var tb = $('talkhoot'); if (tb && window.HootVoice && window.HootVoice.enabled()) tb.style.display = cur && cur.skill === 'spell' ? 'none' : ''; if (cur && cur.skill === 'spell' && window.HootVoice && window.HootVoice.on()) document.getElementById('talkhoot').click(); $('callhoot').style.display = sc && MIC ? 'inline-block' : 'none'; }
+  // Matching boards: one Hoot only, the typed one (it reads its answer aloud). The voice call's own rules do not cover this topic.
+  function hootReset() { hootMsgs = []; var noCall = cur && (cur.skill === 'spell' || cur.notes); $('askhoot').textContent = cur && cur.notes ? '🦉 Ask Hoot' : '✍️ Type to Hoot'; $hb.style.display = 'none'; var sc = cur && cur.school && cur.skill !== 'spell'; $('askhoot').style.display = sc ? 'inline-block' : 'none'; var tb = $('talkhoot'); if (tb && window.HootVoice && window.HootVoice.enabled()) tb.style.display = noCall ? 'none' : ''; if (noCall && window.HootVoice && window.HootVoice.on()) document.getElementById('talkhoot').click(); $('callhoot').style.display = sc && MIC ? 'inline-block' : 'none'; }
   function hootSpeak(text) {
     if (!ov || !ov.speak) return;
     ov.speak(text).then(function (r) { if (r && r.audio) { try { new Audio('data:audio/mpeg;base64,' + r.audio).play().catch(function () {}); } catch (e) {} } }).catch(function () {});
+  }
+  // Matching boards: Hoot gets the true facts, so it never has to guess. Clues only before his first check, full answers after it.
+  function hootNotes() {
+    if (!cur || !cur.notes) return '';
+    return ' TRUE FACTS, use only these and never make up others: ' + cur.notes + '. ' + (cur.tried ?
+      'He has ALREADY tried this board, so now teach: if he asks about one item, tell him its answer and the reason in one short sentence. This overrides the rule about not giving the answer.' :
+      'He has NOT tried yet: if he asks about one item, give a helpful clue about THAT item from its fact, but never say its answer, its land or its letter, and never say if his guess is right.') + ' Do not ask him to say anything back.';
   }
   function hootAsk(userText) {
     if (!cur) return;
@@ -212,7 +225,7 @@
     if (!ov || !ov.tutorChat) { $hbsay.textContent = '(Hoot can chat inside the arcade app.)'; return; }
     $hbsay.textContent = '🦉 thinking…';
     var ctx = { stem: cur.q + (cur.sub ? ' (' + cur.sub + ')' : ''), topic: cur.skill, correctText: '', chosenText: '',
-      learningObjective: 'Parker is CONFUSED and asked for help, he has not answered yet. Answer what he asked in kid words: ONE short sentence, then ONE quick example that is NOT this question (under 30 words in total). Never give or hint the answer to this question. Use SAY only: never ask him to write anything and never mention a camera. No tags.' };
+      learningObjective: 'Parker is CONFUSED and asked for help, he has not answered yet. Answer what he asked in kid words: ONE short sentence, then ONE quick example that is NOT this question (under 30 words in total). Never give or hint the answer to this question. Use SAY only: never ask him to write anything and never mention a camera. No tags.' + hootNotes() };
     ov.tutorChat({ context: ctx, messages: hootMsgs }).then(function (t) {
       t = String(t || '').replace(/\[\[[A-Z_]+\]\]/g, '').trim();
       if (!t) { $hbsay.textContent = '🦉 Hoot could not answer just now. Read the idea above.'; return; }
@@ -223,7 +236,7 @@
   }
   $('askhoot').addEventListener('click', function () {
     $hb.style.display = 'block'; $('askhoot').style.display = 'none';
-    $('hbgloss').textContent = GLOSS[cur.skill] || '';
+    $('hbgloss').textContent = cur.gloss || GLOSS[cur.skill] || '';
     hootAsk('I am confused. Can you explain what this is asking and what the words mean?');
   });
   $('hbsend').addEventListener('click', function () { var v = $('hbq').value.trim(); if (v) { $('hbq').value = ''; hootAsk(v); } $ans.focus(); });
