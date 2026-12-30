@@ -152,30 +152,40 @@
   function nextBoard() {
     var bonus = loadingPractice, t0 = performance.now(), rd0 = window.Match.ready(), board = window.Match.pick(bonus || (flowEasy && rd0.step >= rd0.steps)); // no short boards during the first session
     cur = { school: true, skill: 'lands', q: board.title, sub: 'Each one is used only once. On the left: ' + board.rows.map(function (r) { return r.left; }).join('; '), ans: '', mode: 'text', steps: [], id: 'match-' + board.id };
-    var kind = board.rows[0].id.charAt(0), isMap = kind === 'm';
-    cur.gloss = kind === 'w' ? 'Do the words you know first. For the others ask: is it LAND, a BUILDING, a PLANT, an ANIMAL, or a way of living?' :
-      isMap ? 'Start with the lands that touch an ocean. Then fill in the middle.' : GLOSS.lands;
-    cur.notes = board.rows.map(function (r) { return (isMap ? r.right : r.left) + ': ' + r.why + (isMap ? ' (letter ' + r.left + ')' : ' (answer: ' + r.right + ')'); }).join(' | ');
+    // What Hoot knows: the whole board, or just the one question on screen in a quiz.
+    function tell(rows, tried) {
+      var kind = rows[0].id.charAt(0), isMap = kind === 'm' && !board.quiz;
+      cur.tried = tried;
+      cur.gloss = kind === 'w' ? 'Do the words you know first. For the others ask: is it LAND, a BUILDING, a PLANT, an ANIMAL, or a way of living?' :
+        kind === 'm' ? 'Start with the lands that touch an ocean. Then fill in the middle.' : GLOSS.lands;
+      cur.notes = rows.map(function (r) { return (isMap ? r.right : r.thing || r.left || r.ask) + ': ' + r.why + (isMap ? ' (letter ' + r.left + ')' : ' (answer: ' + r.right + ')'); }).join(' | ');
+      if (board.quiz) { cur.q = (rows[0].ask + ' ' + rows[0].left).trim(); cur.sub = rows[0].opts ? 'Choices: ' + rows[0].opts.join('; ') : ''; }
+    }
+    tell(board.quiz ? [board.rows[0]] : board.rows, false);
     window.__pitCur = cur; shownAt = t0;
     $card.className = 'card match'; $fact.className = 'fact';
     $hint.textContent = bonus ? '⚔️ Bonus while it loads' : '⚔️ All right on the first try = full power';
     hootReset(); if (window.HootVoice) window.HootVoice.screen();
     if (!bonus) { schoolCount++; markOpen(); }
     window.Match.play($fact, board, {
+      say: function (t) { hootSpeak(t); },
+      toured: function (ms) { t0 = performance.now(); log('learn.tour', { ms: ms }); },
+      show: function (r, tried) { if (!tried) hootReset(); tell([r], tried); },
+      hoot: hootJudge,
       first: function (rows, bad) {
         if (bonus) return;
-        cur.tried = true;                                                        // after the first check Hoot may explain the answers
+        if (!board.quiz) cur.tried = true;                                                        // after the first check Hoot may explain the answers
         var ms = Math.round((performance.now() - t0) / rows.length);
         var got = {}; rows.forEach(function (r) { got[r.id] = r.got; });
         window.Match.save(board, bad, got); var now = window.Match.ready();
         gain = now.known - rd0.known; clock();
         rows.forEach(function (r) {
           typed++; if (r.ok) right++;
-          if (board.id === 'clue') return; // teaches, does not score
+          if (board.id === 'clue' || board.extra) return; // not on the test, or teaches only
           window.School.record({ skill: 'lands', key: 'lands:' + r.id, id: 'sch-lands-' + r.id, q: board.title + ': ' + r.left, ans: r.right, level: 1, lvlIndex: 0, lvlCount: 1 }, r.ok, { typed: r.got, totalMs: ms, surface: surface, gameKey: gameKey });
           if (ov && ov.recordAttempt) ov.recordAttempt({ deviceLocalKey: player, attemptId: uuid(), overrideId: null, questionId: 'sch-lands-' + r.id, correct: r.ok, gameKey: gameKey }).catch(function () {});
         });
-        log('learn.match', { board: board.id, right: rows.length - bad.length, of: rows.length, missed: bad, total_ms: Math.round(performance.now() - t0), ready: now.pct, known: now.known, step: now.step, mastered: now.mastered, weak: now.weak });
+        log('learn.match', { board: board.id, right: rows.length - bad.length, of: rows.length, missed: bad, types: rows.map(function (r) { return r.type || 'match'; }).join(','), total_ms: Math.round(performance.now() - t0), ready: now.pct, known: now.known, step: now.step, mastered: now.mastered, weak: now.weak });
         $card.classList.add(bad.length ? 'wrong' : 'right');
         if (!bad.length) gauge(E.fuelGive(NEED));
       },
@@ -218,6 +228,17 @@
     return ' TRUE FACTS, use only these and never make up others: ' + cur.notes + '. ' + (cur.tried ?
       'He has ALREADY tried this board, so now teach: if he asks about one item, tell him its answer and the reason in one short sentence. This overrides the rule about not giving the answer.' :
       'He has NOT tried yet: if he asks about one item, give a helpful clue about THAT item from its fact, but never say its answer, its land or its letter, and never say if his guess is right.') + ' Do not ask him to say anything back.';
+  }
+  // He explains an artifact to Hoot (quiz type "hoot"). The land he typed is already right; Hoot answers his reason.
+  function hootJudge(r, text) {
+    if (!ov || !ov.tutorChat) return null;
+    var ask = ov.tutorChat({ context: { stem: r.left, topic: 'lands', correctText: '', chosenText: '',
+      learningObjective: 'Parker is TEACHING you why ' + r.thing + ' belongs in the ' + r.right + '. The true clue: ' + r.why + ' His land is right. Judge only his REASON, and be kind about spelling. Your reply must start with the word YES if he gives any true reason (a material, plant, animal, weather or way of living that fits), or NO if he gives no reason or a false one. After YES: one short sentence that agrees and adds the clue. After NO: one short question that points him to the clue. Under 25 words. No tags, no example, no igloos.' }, messages: [{ role: 'user', content: text }] })
+      .then(function (t) {
+        t = String(t || '').replace(/\[\[[A-Z_]+\]\]/g, '').trim(); var m = t.match(/^\W*(yes|no)\b\W*/i); if (!m) return null;
+        var say = t.slice(m[0].length); if (!say) return null; hootSpeak(say); log('hoot.taught', { item: r.id, said: text, yes: /yes/i.test(m[1]), reply: say }); return { yes: /yes/i.test(m[1]), say: say };
+      }).catch(function () { return null; });
+    return Promise.race([ask, new Promise(function (ok) { setTimeout(function () { ok(null); }, 9000); })]);
   }
   function hootAsk(userText) {
     if (!cur) return;

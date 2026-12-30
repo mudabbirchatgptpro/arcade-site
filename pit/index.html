@@ -60,15 +60,25 @@
   @keyframes p { 50% { opacity: .2; } }
   /* matching boards (match.js) */
   .match .fact { font: 800 17px/1.25 Nunito, system-ui, sans-serif; white-space: normal; max-width: none; }
-  .match.card { padding: 16px 22px; width: min(860px, 94vw); }
+  .match.card { padding: 12px 22px; width: min(860px, 94vw); }
+  #root:has(.match) { gap: 8px; } #root:has(.match) .label { font-size: 15px; } #root:has(.match) .gauge { gap: 2px; } #root:has(.match) .tank { height: 10px; } #root:has(.match) .sub:empty { display: none; }
   .match input { display: none; } .match .hint { min-height: 0; margin-top: 6px; font-size: 16px; }
   .mt { font: 24px 'Fredoka One', Nunito, sans-serif; } .ms { color: var(--gold); font-size: 16px; margin: 4px 0 10px; }
   .mg { display: grid; grid-template-columns: 1.35fr 1fr; gap: 0 18px; } .mg.one { grid-template-columns: 1fr; }
-  .mg.map { grid-template-columns: 390px 90px 1fr; } .mg.map.one { grid-template-columns: 390px 1fr; } .mg svg { width: 100%; align-self: center; }
+  .mg.map { grid-template-columns: 330px 1.1fr 1fr; } .mg.map.one { grid-template-columns: 390px 1fr; } .mg svg { width: 100%; align-self: center; }
   .mg polygon { fill: #4b4f8f; stroke: #121a3a; stroke-width: 6; stroke-linejoin: round; } .mg text { font: 900 44px Nunito, sans-serif; fill: #ffd166; text-anchor: middle; }
-  .mb { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 10px; width: 100%; min-height: 40px; margin: 0 0 6px; padding: 5px 12px; font: inherit; text-align: left; color: var(--ink); background: #0a1030; border: 2px solid #2a3570; border-radius: 10px; cursor: pointer; }
+  .mb { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 10px; width: 100%; min-height: 40px; margin: 0 0 5px; padding: 3px 12px; font: inherit; text-align: left; color: var(--ink); background: #0a1030; border: 2px solid #2a3570; border-radius: 10px; cursor: pointer; }
   .mb i { color: var(--gold); font-style: normal; } .mb em { flex-basis: 100%; color: var(--dim); font-style: normal; font-size: 16px; } .mb em b { color: var(--ink); }
   .mb.sel { border-color: var(--gold); background: #33301c; } .mb.used { opacity: .35; } .mb.ok { border-color: var(--go); } .mb.no { border-color: var(--miss); }
+  .qmap { display: block; margin: 0 auto; overflow: visible; } .mg svg.qth, .qth { width: 44px; flex: none; margin: 0; } .qmap polygon { stroke: #121a3a; stroke-width: 5; stroke-linejoin: round; } .qth polygon { stroke-width: 9; } .qmap.mid { width: min(560px, 78vh); } .qmap.big { width: 100%; }
+  .qmap.click polygon { cursor: pointer; } .qmap.click polygon:hover { stroke: #fff; } .qmap .now { stroke: #fff; } .qmap text.ql { font: 900 25px Nunito, sans-serif; fill: #fff; stroke: #0a1030; stroke-width: 6; paint-order: stroke; text-anchor: middle; pointer-events: none; }
+  .mb.r { justify-content: flex-start; } .qtour { display: grid; grid-template-columns: 1.3fr 1fr; gap: 18px; align-items: center; } .qland { border: 3px solid; border-radius: 16px; padding: 12px 14px; min-height: 290px; } .qland h2 { font: 26px 'Fredoka One', Nunito, sans-serif; margin: 0 0 8px; } .qland p { margin: 10px 0 0; } .qkey { color: var(--gold); font-weight: 900; }
+  .qpics { display: flex; gap: 8px; } .qpics div { flex: 1; background: #0a1030; border-radius: 12px; padding: 8px 4px; font-size: 15px; } .qpics b { display: block; font-size: 38px; line-height: 1.2; }
+  .qtop { display: flex; justify-content: space-between; align-items: center; color: var(--dim); margin-bottom: 8px; } .qdots i { display: inline-block; width: 13px; height: 13px; border-radius: 50%; background: #2a3570; margin-left: 6px; } .qdots .ok { background: var(--go); } .qdots .no { background: var(--miss); } .qdots .now { background: var(--gold); }
+  .qq { font-size: 25px; font-weight: 900; margin: 4px auto 14px; max-width: 680px; } .qopts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; } .qo { min-height: 58px; font-size: 18px; margin: 0; justify-content: flex-start; flex-wrap: nowrap; } .qo.ok { background: #0d3b35; }
+  .match .qin { display: inline-block; width: 340px; margin: 6px 10px 0 0; font-size: 26px; padding: 8px 12px; } .match .qin.long { width: 560px; font-size: 19px; text-align: left; }
+  .qhoot { display: flex; gap: 14px; align-items: center; text-align: left; font-size: 21px; margin: 6px 0 12px; } .qhoot b { font-size: 52px; } .qhoot div { background: #1b2550; border: 2px solid #a78bfa; border-radius: 16px; padding: 12px 16px; }
+  .qfb { min-height: 88px; margin-top: 10px; font-size: 18px; } .qfb .good b, .qfb .good { color: var(--go); } .qfb .bad { color: var(--ink); } .qfb .bad b { color: var(--gold); }
   .mgo { margin-top: 6px; font: 900 19px Nunito, sans-serif; padding: 9px 28px; border: 0; border-radius: 12px; background: var(--go); color: #001a33; cursor: pointer; } .mgo:disabled { opacity: .3; cursor: default; }
 </style>
 </head>
@@ -103,6 +113,7 @@
 <script src="/facts.js"></script>
 <script src="/school.js"></script>
 <script src="/match.js"></script>
+<script src="/quiz.js"></script>
 <script src="/hoot-voice.js"></script>
 <script src="pit.js"></script>
 </body>

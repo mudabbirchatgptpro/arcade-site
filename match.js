@@ -6,11 +6,13 @@
  *   MASTERED = right again on a later day. (Map has 1 step, words have 2: word -> meaning, then example -> word.)
  * Right: up a step, back after 3 stops, then 8, then the next day. Miss: down a step, back at the next stop, and it needs two
  * right answers to climb again.
- * THE FIRST SESSION (PLAN, 9 to 15 boards, most important first): the artifact matching question; the CLUE that joins each
- * artifact to its land; the hardest words; the other 14 artifacts; then the easier parts (resources, map); then the first
- * question again. A repair board follows any miss.
- * After that every board is built from what is weakest.
- * From the day before the test everything not yet right since then is due once more. Nothing due: a short 3-row review.
+ * THE FIRST SESSION (PLAN, 9 to 15 boards, most important first): a picture tour of the seven lands, then the artifact matching
+ * question; the CLUE that joins each artifact to its land; seven multiple choice questions like the test's; the other 14
+ * artifacts; the words, typed; then the easier parts (resources, map); then the first question again. A repair quiz follows any miss.
+ * QUIZZES (quiz.js draws them) ask one thing at a time and mix types, harder as a fact climbs: choose (mc), click the map (map),
+ * name the lit-up land (lit), type it (fill), explain it to Hoot (hoot: he fixes the wrong land he picked himself last time).
+ * After that every board is built from what is weakest. Nothing weak: EXTRA, next-door knowledge that uses the same clues.
+ * From the day before the test everything not yet right since then is due once more.
  * Test: node scripts/sim-match.js
  * Answers: the test key puts deerskin leggings in the Southeast, so (each land once) the turkey-feather cape is Eastern Woodlands.
  */
@@ -71,7 +73,7 @@
   var TEST = { 'c-se': ['deerskin leggings', 'sharp sawgrass'], 'h-ew': ['wigwam', 'birch forests'], 'h-gp': ['tepee', 'buffalo herds'], 't-pl': ['digging stick', 'wild roots'],
     't-sw': ['clay pot', 'dry land, lots of clay'], 't-ci': ['basket made from grasses, roots, and branches', 'grasses and beach shells'], 'h-nw': ['wooden house with totem poles', 'giant cedar trees'] };
   var ART1 = ['c-nw', 'c-pl', 'c-ci', 'c-sw', 'c-gp', 'c-ew', 'h-se'], ART2 = ['t-nw', 'h-pl', 'h-ci', 'h-sw', 't-gp', 't-ew', 't-se'];
-  var W1 = ['pueblo', 'sawgrass', 'mesa', 'adobe', 'wigwam', 'artifact', 'nomadic'], W2 = ['culture', 'gorge', 'bison', 'pueblo', 'sawgrass', 'mesa', 'nomadic'];
+  var W2 = ['mesa', 'pueblo', 'adobe', 'gorge', 'sawgrass', 'culture', 'nomadic'];
   var MAP = { // outline (same as school.js), where the letter goes, fix
     nw: ['95,60 150,60 152,120 155,205 150,238 108,245 98,215 88,160 88,110', 122, 160, 'The thin strip on the Pacific, at the top.'],
     pl: ['150,60 290,60 285,140 265,205 155,205 152,120', 215, 145, 'Next to the Northwest Coast, but no ocean.'],
@@ -80,6 +82,26 @@
     gp: ['290,60 560,60 575,150 590,260 585,330 600,400 560,452 522,522 482,462 432,472 405,430 400,335 310,330 300,250 265,205 285,140', 440, 250, 'The middle of the country.'],
     ew: ['560,60 600,92 655,78 700,118 745,150 790,122 900,58 925,95 898,150 860,200 842,258 852,300 838,325 700,335 585,330 590,260 575,150', 715, 235, 'The northeast and the Great Lakes.'],
     se: ['585,330 700,335 838,325 800,372 790,412 832,500 815,542 778,482 760,424 700,428 640,442 560,452 600,400', 700, 395, 'The bottom right corner, with Florida.'] };
+
+  // Multiple choice like the test's seven: [question, right, three wrong ones]
+  var MC = { 'w-artifact': ['What do we call an object that people made and used?', 'artifact', 'culture', 'mesa', 'gorge'],
+    'w-nomadic': ['A nomadic group is one that...', 'moves from place to place', 'lives far away from everyone', 'owns very few things', 'fights with its neighbors'],
+    'r-ci': ['The Pomos of California-Intermountain made jewelry from seashells. What gave them the shells?', 'the ocean', 'the mountains', 'the high desert', 'the redwood forest'],
+    'w-pueblo': ['What is a pueblo?', 'apartments made of stone and adobe', 'a hill with a flat top and steep sides', 'a basket woven from bright plants', 'a ceremony for becoming an adult'],
+    'w-bison': ['Which animal gave Great Plains people clothing, shelter, and shields?', 'bison', 'bear', 'eagle', 'horse'],
+    'w-wigwam': ['What were wigwams in the Eastern Woodlands made from?', 'small trees and birch bark or mats', 'rocks and clay bricks', 'animal skins and poles', 'holes in the ground and grass'],
+    'w-sawgrass': ['Why did the Seminoles of Florida wear deer-hide leggings?', 'to protect their legs from sharp sawgrass', 'to stay warm in cold winters', 'to show they were good hunters', 'to trap alligators'] };
+  // Next-door knowledge, only when nothing on the test is weak. Every one leans on a test clue.
+  var EXTRA = [
+    { t: 'EXTRA: match each PEOPLE to their land', i: { nw: ['Makah, who hunted whales at sea', 'They lived on the rainy Pacific shore.'], pl: ['Nez Perce, who dug camas roots', 'Wild roots mean Plateau.'], ci: ['Pomo, who made shell jewelry', 'Shells come from the ocean beaches.'], sw: ['Hopi, who lived in pueblos', 'Adobe pueblos mean Southwest.'], gp: ['Lakota, who hunted buffalo', 'Buffalo means Great Plains.'], ew: ['Iroquois, who lived in bark longhouses', 'Bark houses need forests.'], se: ['Seminole, who lived in chickees', 'Palm-leaf chickees stood above the swamps.'] } },
+    { t: 'EXTRA: match each FOOD to its land', i: { nw: ['salmon dried by the sea', 'Rivers and coast full of salmon.'], pl: ['camas roots dug with a stick', 'The digging stick is from the Plateau.'], ci: ['acorns gathered in grass baskets', 'Oak trees and grass baskets: California.'], sw: ['corn grown in the desert', 'Desert farmers grew corn and cotton.'], gp: ['buffalo meat', 'Buffalo herds lived on the open grass.'], ew: ['maple sugar from forest trees', 'Maple trees grow in the northeast forests.'], se: ['alligator from the swamps', 'Swamps mean Southeast.'] } },
+    { t: 'EXTRA: what if?', q: [
+      ['Why were there no totem poles in the Southwest?', 'the desert has few big trees', 'people there did not like art', 'it was too cold to carve', 'the wood was all used for tepees', 'Totem poles need giant cedars, and those grow in the rainy Northwest.'],
+      ['Why was a tepee better than a pueblo for people who followed the herds?', 'it can be packed up and moved', 'it is made of stone', 'it keeps out alligators', 'it has more floors', 'Nomadic people move. A pueblo stays where it is.'],
+      ['Why does a chickee have a raised floor and no walls?', 'the land is wet and hot', 'to stay warm in the snow', 'to keep buffalo inside', 'there was no wood', 'Swamp water stays below and the breeze blows through.'],
+      ['Why dig a house into the ground on the Plateau?', 'the earth keeps it warm in winter', 'to hide from the ocean waves', 'the ground was made of adobe', 'to be close to the salmon', 'The Plateau has freezing winters.'],
+      ['You find a canoe made of birch bark. What was the land like?', 'forests with lakes and rivers', 'desert with canyons', 'open grass with no trees', 'a beach with redwoods', 'Birch forests, lakes and rivers: Eastern Woodlands.'],
+      ['A museum has a shield and a blanket from the same animal. Which animal and land?', 'buffalo, Great Plains', 'deer, Southeast', 'turkey, Eastern Woodlands', 'salmon, Northwest Coast', 'Buffalo-hide blanket and shield: Great Plains.']] }];
 
   // Every fact: k = kind (land / map / word), top = steps on its ladder
   var LANDS = Object.keys(L), ALL = {};
@@ -117,14 +139,61 @@
       o.map(function (r, i) { return '<text x="' + MAP[r][1] + '" y="' + MAP[r][2] + '">' + 'ABCDEFG'[i] + '</text>'; }).join('') + '</svg>';
     return { id: 'm', title: 'Match each LETTER on the map to its land', pic: pic, rows: o.map(function (r, i) { return row('m-' + r, 1, 'ABCDEFG'[i]); }), keep: true };
   }
-  function planBoard(p) {
-    var b = p === 'm' ? mapBoard() : p === 'r' ? { title: PAGES.r.t, rows: LANDS.map(function (r) { return row('r-' + r, 1); }) } :
-      p === 'words' ? { title: 'Match each WORD to its meaning', rows: W1.map(function (w) { return row('w-' + w, 1); }) } :
-      p === 'words2' ? { title: 'Match each EXAMPLE to its word', rows: W2.map(function (w) { return row('w-' + w, 2); }) } :
-      p === 'art1' || p === 'art2' ? { title: 'Match each ARTIFACT to its land', rows: (p === 'art1' ? ART1 : ART2).map(function (i) { return row(i, 1); }) } :
+  // ── Quiz questions. type: mc, map, lit, fill, hoot. ask = the instruction, left = the thing asked about.
+  function others(all, right, first, n) { var o = shuffle(all.filter(function (x) { return x !== right && x !== first; })); if (first && first !== right && all.indexOf(first) >= 0) o.unshift(first); return o.slice(0, n); }
+  function names(o) { return Object.keys(o).map(function (k) { return o[k]; }); }
+  function lastWrong(s, id) { for (var i = s.log.length; i--;) if (s.log[i][1] === id && !s.log[i][3]) return s.log[i][4]; return ''; }
+  function mcRow(id) { var m = MC[id]; return { id: id, form: 1, type: 'mc', ask: '', left: m[0], right: m[1], opts: shuffle(m.slice(1)), why: row(id, 1).why }; }
+  function quizRow(s, id, form, type, n) {                                        // n = place in the quiz: types take turns
+    var a = ALL[id], r, was = lastWrong(s, id), coin = n === undefined ? Math.random() < 0.5 : n % 2 === 1;
+    if (a.k === 'map') return { id: id, form: 1, type: 'lit', ask: 'Which land is lit up?', left: '', land: a.r, right: L[a.r], opts: shuffle([L[a.r]].concat(others(names(L), L[a.r], was, 3))), why: MAP[a.r][3] };
+    r = row(id, form);
+    if (a.k === 'word') {
+      if (form === 2) { r.type = 'fill'; r.ask = 'Type the word. It starts with "' + a.w.charAt(0) + '"'; return r; }
+      if (MC[id] && coin) return mcRow(id);
+      r.type = 'mc'; r.ask = 'What does this word mean?'; r.opts = shuffle([r.right].concat(others(Object.keys(WORDS).map(function (w) { return WORDS[w][0]; }), r.right, was, 3))); return r;
+    }
+    var thing = PAGES[a.p].i[a.r][0];
+    if (type === 'hoot') { r = row(id, Math.min(2, form)); r.form = form; r.type = 'hoot'; r.thing = thing; r.land = a.r; r.wrong = others(names(L), L[a.r], was, 1)[0]; r.why = PAGES[a.p].i[a.r][2]; r.left = 'I put this in the ' + r.wrong + ': ' + thing + '. Where does it really go, and what is the clue?'; return r; }
+    if (form === 3) { r.type = 'mc'; r.ask = 'Why was it used in the ' + L[a.r] + '? What was that land like?'; r.opts = shuffle([r.right].concat(others(names(WHY), r.right, was, 3))); r.why = PAGES[a.p].i[a.r][2]; return r; }
+    r.type = type || (form === 2 ? (coin ? 'fill' : 'map') : (coin ? 'mc' : 'map')); r.land = a.r;
+    r.ask = r.type === 'map' ? 'Click its land on the map' : r.type === 'fill' ? 'Type the name of its land' : 'Which land is it from?';
+    if (r.type === 'mc') r.opts = shuffle([r.right].concat(others(names(L), r.right, was, 3)));
+    return r;
+  }
+  // The neediest facts he has met, one question each; the first missed artifact is explained to Hoot.
+  function quizBoard(s, seen, title) {
+    var due = top1(s, seen).filter(function (i) { return need(s, i) > 0; }).slice(0, 7), hoot = false;
+    if (due.length < 4) due = due.concat(top1(s, seen.filter(function (i) { return due.indexOf(i) < 0; })).slice(0, 4 - due.length));
+    return { id: 'quiz', title: title, quiz: true, rows: due.map(function (i, n) {
+      var x = st(s, i), h = !hoot && ALL[i].k === 'land' && (x.bad || x.lv >= 2); if (h) hoot = true;
+      return quizRow(s, i, Math.min(ALL[i].top, x.lv + 1), h ? 'hoot' : null, n); }) };
+  }
+  function extraBoard(s) {
+    var n = (s.x || 0) % EXTRA.length, e = EXTRA[n];
+    return e.q ? { id: 'extra' + n, title: e.t, quiz: true, extra: true, rows: shuffle(e.q.map(function (q, i) { return { id: 'x-' + n + '-' + i, form: 0, type: 'mc', ask: '', left: q[0], right: q[1], opts: shuffle(q.slice(1, 5)), why: q[5] }; })) } :
+      { id: 'extra' + n, title: e.t, extra: true, rows: LANDS.map(function (r) { return { id: 'x-' + n + '-' + r, form: 0, left: e.i[r][0], right: L[r], why: e.i[r][1] }; }) };
+  }
+  // Typed answers: small spelling slips are fine. Two lands equally close (southest) = null, ask again.
+  function lev(a, b) { var p = [], i, j, q; for (j = 0; j <= b.length; j++) p[j] = j; for (i = 1; i <= a.length; i++) { q = [i]; for (j = 1; j <= b.length; j++) q[j] = Math.min(q[j - 1] + 1, p[j] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = q; } return p[b.length]; }
+  var NICK = { nw: ['northwest'], pl: ['plateau'], ci: ['california', 'intermountain'], sw: ['southwest'], gp: ['plains'], ew: ['woodlands', 'woodland'], se: ['southeast'] };
+  function landIn(text) {
+    var w = String(text).toLowerCase().replace(/(north|south)[\s-]+(west|east)/g, '$1$2').replace(/[^a-z]+/g, ' ').trim().split(' '), best = 3, hit = [];
+    LANDS.forEach(function (r) { var d = 9; NICK[r].forEach(function (n) { w.forEach(function (x) { if (x.length > 4) d = Math.min(d, lev(x, n)); }); }); if (d < best) { best = d; hit = [r]; } else if (d === best && d < 3) hit.push(r); });
+    return hit.length === 1 ? hit[0] : hit.length ? null : '';
+  }
+  function same(r, text) { // true, false, or null = unclear, let him type again
+    if (ALL[r.id].k !== 'word') { var l = landIn(text); return l === null || l === '' ? (l === '' && String(text).trim().length > 2 ? false : null) : l === r.land; }
+    var t = String(text).toLowerCase().replace(/[^a-z]/g, ''); if (t.length < 2) return null; return lev(t, r.right) <= (r.right.length > 5 ? 2 : 1);
+  }
+  function planBoard(p, s) {
+    var b = p === 'm' ? mapBoard() : p === 'words' ? { title: 'TEST QUESTIONS: multiple choice', quiz: true, rows: shuffle(Object.keys(MC)).map(mcRow) } :
+      p === 'words2' ? { title: 'Which WORD is it?', quiz: true, rows: W2.map(function (w) { return quizRow(s, 'w-' + w, st(s, 'w-' + w).seen ? 2 : 1); }) } :
+      p === 'art1' ? { title: 'Where on the MAP?', quiz: true, rows: shuffle(ART1).map(function (i) { return quizRow(s, i, 1, 'map'); }) } : p === 'r' ? { title: PAGES.r.t, rows: LANDS.map(function (r) { return row('r-' + r, 1); }) } :
+      p === 'art2' ? { title: 'Match each ARTIFACT to its land', rows: ART2.map(function (i) { return row(i, 1); }) } :
       p === 'clue' ? { title: 'Every artifact has a CLUE. Match them', rows: Object.keys(TEST).map(function (i) { return { id: i, form: 0, left: TEST[i][0], right: TEST[i][1] + ' = ' + L[ALL[i].r], why: PAGES[ALL[i].p].i[ALL[i].r][2] }; }) } :
       { title: p === 'test' ? 'TEST QUESTION: match each artifact to its land' : 'Same TEST QUESTION. Beat your first score', rows: Object.keys(TEST).map(function (i) { var x = row(i, 1); x.left = TEST[i][0]; return x; }) };
-    b.id = p; b.plan = true; return b;
+    b.id = p; b.plan = true; b.tour = p === 'test'; return b;
   }
   // One fact per land, the neediest that this kind of board can teach. why = step 3.
   function landBoard(s, why) {
@@ -147,14 +216,13 @@
     if ((s.step || 0) <= PLAN.indexOf('words2')) seen = seen.filter(function (i) { return ALL[i].k !== 'word'; }); // missed words come back on words2
     var fix = seen.some(function (i) { return st(s, i).bad && need(s, i); });
     var next = PLAN[s.step || 0];
-    if (next && (next === 'clue' || next === 'm' || !fix || s.last === 'fix')) return planBoard(next); // clues straight after the test question; 15 boards at most
-    var late = seen.filter(function (i) { return st(s, i).bad && s.n - st(s, i).stop >= 3; }).sort(function (a, b) { return st(s, a).stop - st(s, b).stop; })[0];
-    if (late) return ALL[late].k === 'map' ? mapBoard() : ALL[late].k === 'word' ? wordBoard(s) : landBoard(s, st(s, late).lv >= 2); // no miss waits long
+    if (next && (next === 'clue' || next === 'm' || !fix || s.last === 'fix')) return planBoard(next, s); // clues straight after the test question; 15 boards at most
+    if (fix || (sum(seen) && s.n % 3)) return quizBoard(s, seen, fix ? 'Fix it' : 'Mixed questions'); // two mixed quizzes, then one matching board like the test
     var opts = [[sum(of('land', function (x) { return x.lv < 2; })), function () { return landBoard(s, false); }], [sum(of('land', function (x) { return x.lv >= 2; })), function () { return landBoard(s, true); }],
       [sum(of('map')), mapBoard], [sum(next ? of('word') : IDS.filter(function (i) { return ALL[i].k === 'word'; })), function () { return wordBoard(s); }]].sort(function (a, b) { return b[0] - a[0]; });
-    return opts[0][0] ? opts[0][1]() : short(s, seen);
+    return opts[0][0] ? opts[0][1]() : s.n % 2 ? extraBoard(s) : quizBoard(s, seen, 'Keep it sharp');
   }
-  // Three rows, the least sure facts, at their hardest step: bonus rounds, tired stops, and when nothing is due.
+  // Three rows, the least sure facts, at their hardest step: bonus rounds and tired stops.
   function short(s, seen) {
     var b = landBoard(s, seen.length > 27 && Math.random() < 0.5), o = top1(s, b.rows.map(function (r) { return r.id; })).slice(0, 3);
     b.rows = b.rows.filter(function (r) { return o.indexOf(r.id) >= 0; }); b.id = 'short'; return b;
@@ -164,7 +232,9 @@
     var s = load(), d = day(); s.n++;
     s.last = board.plan ? 'page' : 'fix';
     if (board.plan) s.step = (s.step || 0) + (board.id === 'test' && !wrongIds.length ? 2 : 1); // all right cold: no need for the clues
+    if (board.extra) s.x = (s.x || 0) + 1;
     board.rows.forEach(function (r) {
+      if (board.extra) { s.log.push([Date.now(), r.id, 0, wrongIds.indexOf(r.id) < 0 ? 1 : 0, (got || {})[r.id] || '']); return; }
       var x = s.f[r.id] = st(s, r.id), top = ALL[r.id].top, ok = wrongIds.indexOf(r.id) < 0; x.seen++;
       s.log.push([Date.now(), r.id, r.form, ok ? 1 : 0, ok ? '' : (got || {})[r.id] || '']);
       if (!r.form) return;                                                        // the clue board teaches, it does not score
@@ -187,6 +257,8 @@
 
   // Draws a board in `el`. cb.first(rows with .got) after the first check; cb.done(tries) when he gets it all right (or after 3 tries).
   function play(el, board, cb) {
+    if (board.tour) { board.tour = false; return root.Quiz.tour(el, cb, function () { play(el, board, cb); }); }
+    if (board.quiz) return root.Quiz.play(el, board, cb);
     var tries = 0, rows, rights, got, sel, checked;
     function deal() { rows = board.keep ? board.rows : shuffle(board.rows); rights = shuffle(board.rows.map(function (r) { return r.right; })); got = {}; checked = false; sel = rows[0].id; draw(); }
     function firstOpen() { var o = rows.filter(function (r) { return !got[r.id]; })[0]; return o ? o.id : null; }
@@ -198,7 +270,7 @@
           var g = got[r.id], c = checked ? (g === r.right ? 'ok' : 'no') : sel === r.id ? 'sel' : '';
           return '<button class="mb ' + c + '" data-l="' + r.id + '"><span>' + esc(r.left) + '</span>' + (g ? '<i>' + (checked && g !== r.right ? '✗ ' : checked ? '✓ ' : '') + esc(g) + '</i>' : '') +
             (checked && g !== r.right ? '<em>→ <b>' + esc(r.right) + '</b>. ' + esc(r.why) + '</em>' : '') + '</button>'; }).join('') + '</div>' +
-        (checked ? '' : '<div>' + rights.map(function (x, n) { var u = rows.some(function (r) { return got[r.id] === x; }); return '<button class="mb r' + (u ? ' used' : '') + '" data-r="' + n + '">' + esc(x) + '</button>'; }).join('') + '</div>') + '</div>' +
+        (checked ? '' : '<div>' + rights.map(function (x, n) { var u = rows.some(function (r) { return got[r.id] === x; }); return '<button class="mb r' + (u ? ' used' : '') + '" data-r="' + n + '">' + (board.pic || !root.Quiz ? '' : root.Quiz.thumb(x)) + esc(x) + '</button>'; }).join('') + '</div>') + '</div>' +
         '<button class="mgo"' + (!checked && firstOpen() ? ' disabled' : '') + '>' + (!checked ? 'Check' : wrong && tries < 3 ? 'Got it. Do it again' : 'Go!') + '</button>';
       el.querySelector('.mgo').onclick = function () {
         if (checked) { if (wrong && tries < 3) deal(); else cb.done(tries, !wrong); return; }
@@ -217,5 +289,5 @@
     }
     deal();
   }
-  root.Match = { on: function () { return !!(root.__LEARN || {}).match; }, pick: pick, save: save, play: play, ready: ready, _pages: PAGES, _lands: L, _all: ALL, _load: load, _need: function (id) { return need(load(), id); } };
+  root.Match = { on: function () { return !!(root.__LEARN || {}).match; }, pick: pick, save: save, play: play, ready: ready, same: same, landIn: landIn, _map: MAP, _why: WHY, _pages: PAGES, _lands: L, _all: ALL, _load: load, _need: function (id) { return need(load(), id); } };
 })(typeof window !== 'undefined' ? window : globalThis);
