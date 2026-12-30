@@ -37,9 +37,11 @@
   function done() { return SCHOOL_ONLY ? solved >= Q_MIN && (E.fuelMs() >= NEED || solved >= Q_CAP) : E.fuelMs() >= NEED && factsRight >= FACTS_REQ; }
   function markOpen() { try { localStorage.setItem('pa_open_stop', JSON.stringify({ at: Date.now(), right: factsRight, boss: cur && cur.school ? cur.skill : (OWED && OWED.boss) || null })); } catch (e) {} }
   if (OWED && OWED.boss && window.School) { window.School.queue(OWED.boss); }
+  var gain = 0; // how much this stop raised Test ready
   function clock() {
     if (loadingPractice || leaving) return;
     var secs = Math.floor((Date.now() - stopStart) / 1000);
+    if (SCHOOL_ONLY && window.Match && window.Match.on()) { var rd = window.Match.ready(); $('factline').innerHTML = '🏆 Test ready <b>' + rd.pct + '%</b>' + (gain > 0 ? ' <b>▲' + gain + '</b>' : '') + ' · mastered <b>' + rd.mastered + '</b> of ' + rd.of; return; }
     if (SCHOOL_ONLY) { $('factline').innerHTML = '⚔️ Boss questions <b>' + solved + '</b>' + (solved < Q_MIN ? ' of at least ' + Q_MIN : '') + ' · ' + secs + ' s'; return; }
     $('factline').innerHTML = '🔢 Facts <b>' + Math.min(factsRight, FACTS_REQ) + ' / ' + FACTS_REQ + '</b>' + (fiveAt ? ' · done in ' + Math.round((fiveAt - stopStart) / 1000) + ' s' : ' · ' + secs + ' s');
   }
@@ -159,13 +161,15 @@
       first: function (rows, bad) {
         if (bonus) return;
         var ms = Math.round((performance.now() - t0) / rows.length);
-        window.Match.save(board, bad);
+        var was = window.Match.ready().pct, got = {}; rows.forEach(function (r) { got[r.id] = r.got; });
+        window.Match.save(board, bad, got); var now = window.Match.ready();
+        gain = now.pct - was; clock();
         rows.forEach(function (r) {
           typed++; if (r.ok) right++;
           window.School.record({ skill: 'lands', key: 'lands:' + r.id, id: 'sch-lands-' + r.id, q: board.title + ': ' + r.left, ans: r.right, level: 1, lvlIndex: 0, lvlCount: 1 }, r.ok, { typed: r.got, totalMs: ms, surface: surface, gameKey: gameKey });
           if (ov && ov.recordAttempt) ov.recordAttempt({ deviceLocalKey: player, attemptId: uuid(), overrideId: null, questionId: 'sch-lands-' + r.id, correct: r.ok, gameKey: gameKey }).catch(function () {});
         });
-        log('learn.match', { board: board.id, right: rows.length - bad.length, of: rows.length, missed: bad, total_ms: Math.round(performance.now() - t0) });
+        log('learn.match', { board: board.id, right: rows.length - bad.length, of: rows.length, missed: bad, total_ms: Math.round(performance.now() - t0), ready: now.pct, mastered: now.mastered, weak: now.weak });
         $card.classList.add(bad.length ? 'wrong' : 'right');
         if (!bad.length) gauge(E.fuelGive(NEED));
       },
@@ -534,7 +538,7 @@
   gauge(0);
   $label.textContent = isBreak ? '⚡ Recharge!' : '⚡ Power up to play';
   if (startFuel < 0) { extraFacts = Math.min(3, Math.ceil(-startFuel / 15000)); FACTS_REQ += extraFacts; } // played past empty: pay it back in facts
-  if (OWED) { $label.textContent = (isBreak ? '⚡ Recharge!' : '⚡ Power up to play') + ' · unfinished stop: ' + FACTS_REQ + ' facts'; log('pit.owed', { facts: FACTS_REQ, boss: OWED.boss || null }); }
+  if (OWED) { $label.textContent = (isBreak ? '⚡ Recharge!' : '⚡ Power up to play') + (window.Match && window.Match.on() ? ' · finish your board first' : ' · unfinished stop: ' + FACTS_REQ + ' facts'); log('pit.owed', { facts: FACTS_REQ, boss: OWED.boss || null }); }
   clock(); clockT = setInterval(clock, 1000);
   next();
   markOpen();

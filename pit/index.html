@@ -64,6 +64,8 @@
   .match input { display: none; } .match .hint { min-height: 0; margin-top: 6px; font-size: 16px; }
   .mt { font: 24px 'Fredoka One', Nunito, sans-serif; } .ms { color: var(--gold); font-size: 16px; margin: 4px 0 10px; }
   .mg { display: grid; grid-template-columns: 1.35fr 1fr; gap: 0 18px; } .mg.one { grid-template-columns: 1fr; }
+  .mg.map { grid-template-columns: 390px 90px 1fr; } .mg.map.one { grid-template-columns: 390px 1fr; } .mg svg { width: 100%; align-self: center; }
+  .mg polygon { fill: #4b4f8f; stroke: #121a3a; stroke-width: 6; stroke-linejoin: round; } .mg text { font: 900 44px Nunito, sans-serif; fill: #ffd166; text-anchor: middle; }
   .mb { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 10px; width: 100%; min-height: 40px; margin: 0 0 6px; padding: 5px 12px; font: inherit; text-align: left; color: var(--ink); background: #0a1030; border: 2px solid #2a3570; border-radius: 10px; cursor: pointer; }
   .mb i { color: var(--gold); font-style: normal; } .mb em { flex-basis: 100%; color: var(--dim); font-style: normal; font-size: 16px; } .mb em b { color: var(--ink); }
   .mb.sel { border-color: var(--gold); background: #33301c; } .mb.used { opacity: .35; } .mb.ok { border-color: var(--go); } .mb.no { border-color: var(--miss); }
