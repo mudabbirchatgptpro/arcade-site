@@ -60,7 +60,7 @@
       var inp = f.querySelector('.qin'); inp.focus(); inp.onkeydown = function (e) { e.stopPropagation(); };
       f.onsubmit = function (e) {
         e.preventDefault(); if (told) return; var v = inp.value.trim(); if (!v) return;
-        if (r.type === 'fill') { var ok = M.same(r, v); if (ok === null) { note(M.landIn(v) === null ? 'Which one? Type the whole name again.' : 'Type the whole answer.'); return; } return answer(v, ok); }
+        if (r.type === 'fill') { var ok = M.same(r, v); if (!ok && r.land && M.landIn(v) === '' && !r.nudge) { r.nudge = true; note('Type the NAME of the land.'); return; } if (ok === null) { note(M.landIn(v) === null ? 'Which one? Type the whole name again.' : 'Type the whole answer.'); return; } return answer(v, ok); }
         var land = M.landIn(v); if (land === null || (land === '' && !r.nudge)) { r.nudge = true; note('Say which land it goes in, and the clue.'); return; }
         if (land !== r.land) return answer(v, false);
         f.querySelector('.mgo').disabled = true; note('🦉 thinking...');

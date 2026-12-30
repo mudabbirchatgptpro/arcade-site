@@ -236,7 +236,7 @@
       learningObjective: 'Parker is TEACHING you why ' + r.thing + ' belongs in the ' + r.right + '. The true clue: ' + r.why + ' His land is right. Judge only his REASON, and be kind about spelling. Your reply must start with the word YES if he gives any true reason (a material, plant, animal, weather or way of living that fits), or NO if he gives no reason or a false one. After YES: one short sentence that agrees and adds the clue. After NO: one short question that points him to the clue. Under 25 words. No tags, no example, no igloos.' }, messages: [{ role: 'user', content: text }] })
       .then(function (t) {
         t = String(t || '').replace(/\[\[[A-Z_]+\]\]/g, '').trim(); var m = t.match(/^\W*(yes|no)\b\W*/i); if (!m) return null;
-        var say = t.slice(m[0].length); if (!say) return null; hootSpeak(say); log('hoot.taught', { item: r.id, said: text, yes: /yes/i.test(m[1]), reply: say }); return { yes: /yes/i.test(m[1]), say: say };
+        var say = t.slice(m[0].length).replace(/^reason/i, 'No reason').replace(/^[a-z]/, function (c) { return c.toUpperCase(); }); if (!say) return null; hootSpeak(say); log('hoot.taught', { item: r.id, said: text, yes: /yes/i.test(m[1]), reply: say }); return { yes: /yes/i.test(m[1]), say: say };
       }).catch(function () { return null; });
     return Promise.race([ask, new Promise(function (ok) { setTimeout(function () { ok(null); }, 9000); })]);
   }
